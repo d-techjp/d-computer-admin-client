@@ -3,39 +3,58 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Badge, Breadcrumb, Button, Tooltip } from "antd";
-import { Bell, Menu as MenuIcon, Moon, PanelLeft, Sun } from "lucide-react";
+import { Bell, ChevronRight, Home, Menu as MenuIcon, Moon, PanelLeft, Sun } from "lucide-react";
 
 import { findActiveMenu } from "@/config/menuConfig";
 import routes from "@/config/routes";
+import { useBreadcrumbStore } from "@/store/useBreadcrumbStore";
 import { useLayoutStore } from "@/store/useLayoutStore";
 import { useThemeStore } from "@/store/useThemeStore";
 
+/** Mục cuối (trang đang đứng): đậm hơn, dài thì cắt "…" để không đẩy vỡ thanh header */
+function CurrentCrumb({ label }: { label: string }) {
+  return (
+    <span
+      className="text-fg inline-block max-w-[32ch] truncate align-bottom font-medium"
+      title={label}
+    >
+      {label}
+    </span>
+  );
+}
+
+/**
+ * Breadcrumb DUY NHẤT của admin (PageHeader không vẽ breadcrumb nữa): dựng theo
+ * menu, nhóm cha chỉ là nhãn (không có trang riêng), mục cuối lấy tên cụ thể do
+ * trang con đặt qua PageHeader.
+ */
 function useBreadcrumbItems() {
   const pathname = usePathname();
   const active = findActiveMenu(pathname);
+  const pageLabel = useBreadcrumbStore((state) => state.current);
 
   const items: { title: React.ReactNode }[] = [
-    { title: <Link href={routes.dashboard}>Trang chủ</Link> },
+    {
+      title: (
+        <Link href={routes.dashboard} aria-label="Trang chủ" className="inline-flex! items-center">
+          <Home size={15} />
+        </Link>
+      ),
+    },
   ];
+  if (!active) return items;
 
-  if (active?.parentLabel) items.push({ title: active.parentLabel });
-  if (active) {
-    items.push({
-      title:
-        pathname === active.path ? (
-          active.label
-        ) : (
-          <Link href={active.path}>{active.label}</Link>
-        ),
-    });
+  if (active.parentLabel) items.push({ title: active.parentLabel });
+
+  if (pathname === active.path) {
+    items.push({ title: <CurrentCrumb label={active.label} /> });
+    return items;
   }
 
-  // Route con (tạo mới / chi tiết) không nằm trong menu nên gắn thêm thủ công
-  if (active && pathname !== active.path) {
-    const last = pathname.slice(active.path.length + 1);
-    items.push({ title: last === "new" ? "Tạo mới" : "Chi tiết" });
-  }
-
+  // Route con (tạo mới / chi tiết) không nằm trong menu: tên lấy từ PageHeader
+  items.push({ title: <Link href={active.path}>{active.label}</Link> });
+  const fallback = pathname.endsWith("/new") ? "Tạo mới" : "Chi tiết";
+  items.push({ title: <CurrentCrumb label={pageLabel ?? fallback} /> });
   return items;
 }
 
@@ -61,7 +80,11 @@ export function Header() {
         icon={<MenuIcon size={18} />}
       />
 
-      <Breadcrumb items={breadcrumbItems} className="hidden sm:block" />
+      <Breadcrumb
+        items={breadcrumbItems}
+        separator={<ChevronRight size={14} className="text-muted inline-block align-[-2px]" />}
+        className="hidden min-w-0 sm:block"
+      />
 
       {/* <div className="ml-auto flex items-center gap-1">
         <Tooltip title={mode === "light" ? "Chuyển nền tối" : "Chuyển nền sáng"}>

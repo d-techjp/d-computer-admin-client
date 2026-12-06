@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { Breadcrumb, Divider, Typography } from "antd";
+import { useEffect } from "react";
+
+import { useBreadcrumbStore } from "@/store/useBreadcrumbStore";
 
 export interface PageHeaderBreadcrumbItem {
   label: string;
@@ -11,45 +12,32 @@ export interface PageHeaderBreadcrumbItem {
 export interface PageHeaderProps {
   title: string;
   description?: string;
+  /**
+   * Breadcrumb chỉ hiển thị một chỗ: thanh header (luôn dính trên cùng, tự dựng
+   * theo menu). Ở đây chỉ lấy nhãn mục cuối để header thay chữ "Chi tiết" chung
+   * chung bằng tên cụ thể của trang con.
+   */
   breadcrumb?: PageHeaderBreadcrumbItem[];
   /** Slot phải cho nút hành động — giữ đúng API `extra` của bản gốc */
   extra?: React.ReactNode;
 }
 
-export function PageHeader({
-  title,
-  description,
-  breadcrumb,
-  extra,
-}: PageHeaderProps) {
+export function PageHeader({ title, description, breadcrumb, extra }: PageHeaderProps) {
+  const setCurrent = useBreadcrumbStore((state) => state.setCurrent);
+  const current = breadcrumb?.at(-1)?.label;
+
+  useEffect(() => {
+    setCurrent(current);
+    return () => setCurrent(undefined);
+  }, [current, setCurrent]);
+
   return (
-    <div className="mb-4">
-      {breadcrumb?.length ? (
-        <Breadcrumb
-          className="mb-2"
-          items={breadcrumb.map((item) => ({
-            title: item.href ? (
-              <Link href={item.href}>{item.label}</Link>
-            ) : (
-              item.label
-            ),
-          }))}
-        />
-      ) : null}
-
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <Typography.Title level={4} className="mb-0!">
-            {title}
-          </Typography.Title>
-          {description && (
-            <p className="text-muted mt-1 text-sm">{description}</p>
-          )}
-        </div>
-        {extra && <div className="flex items-center gap-2">{extra}</div>}
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="min-w-0">
+        <h1 className="text-fg truncate text-xl leading-tight font-semibold">{title}</h1>
+        {description && <p className="text-muted mt-0.5 text-sm">{description}</p>}
       </div>
-
-      <Divider className="mt-3! mb-0!" />
+      {extra && <div className="flex flex-wrap items-center gap-2">{extra}</div>}
     </div>
   );
 }
