@@ -91,7 +91,7 @@ export function CustomerSection({ value, onChange }: CustomerSectionProps) {
       <FormItemLayout label="Tên khách (in trên 請求書)">
         <Input
           prefix={<UserRound size={16} className="text-muted" />}
-          placeholder="SCOTT LA"
+          placeholder="Tên khách hàng"
           value={value.customerName}
           onChange={(event) => onChange({ customerName: event.target.value })}
           suffix={
