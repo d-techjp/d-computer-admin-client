@@ -415,6 +415,12 @@ export function OrderDetail({ orderId }: { orderId: string }) {
                 <dt className="text-muted">Phí vận chuyển</dt>
                 <dd>{formatCurrency(order.shippingFee)}</dd>
               </div>
+              {order.assemblyFee > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-muted">Phí lắp ráp</dt>
+                  <dd>{formatCurrency(order.assemblyFee)}</dd>
+                </div>
+              )}
               {order.discount > 0 && (
                 <div className="flex justify-between">
                   <dt className="text-muted">Giảm giá</dt>

@@ -58,6 +58,8 @@ export interface Order {
   items: OrderItem[];
   subtotal: number;
   shippingFee: number;
+  /** Phí lắp ráp — chỉ đơn tạo từ cấu hình Build PC, còn lại 0 */
+  assemblyFee: number;
   discount: number;
   total: number;
   status: OrderStatus;

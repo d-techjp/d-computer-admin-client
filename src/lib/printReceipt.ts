@@ -146,6 +146,7 @@ export function buildReceiptHtml(
   ${row(`小計（${itemCount}点）`, formatYen(order.subtotal))}
   ${order.discount > 0 ? row("値引", `-${formatYen(order.discount)}`) : ""}
   ${order.shippingFee > 0 ? row("送料", formatYen(order.shippingFee)) : ""}
+  ${order.assemblyFee > 0 ? row("組立工賃", formatYen(order.assemblyFee)) : ""}
   ${row("合計", formatYen(order.total), "total")}
   ${taxLines
     .map((line) =>

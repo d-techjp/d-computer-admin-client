@@ -73,7 +73,14 @@ export function resolvePreset(preset: DateRangePreset): DateRangeSearchValue {
   }
 }
 
-export const DEFAULT_DATE_RANGE: DateRangeSearchValue = resolvePreset("last30");
+/**
+ * Khoảng mặc định "30 ngày gần nhất", tính LẠI mỗi lần gọi. Trước đây là hằng
+ * cấp module nên bị chốt ngày lúc tải bundle: tab admin mở qua nửa đêm sẽ bỏ
+ * sót mọi đơn của ngày mới cho tới khi reload trang.
+ */
+export function defaultDateRange(): DateRangeSearchValue {
+  return resolvePreset("last30");
+}
 
 interface DatePickerPresetRangeProps {
   label?: string;

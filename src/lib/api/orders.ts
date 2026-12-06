@@ -24,7 +24,7 @@ import {
   asString,
 } from "./parse";
 
-const ORDER_STATUSES = [
+export const ORDER_STATUSES = [
   "awaiting_payment",
   "pending",
   "confirmed",
@@ -35,8 +35,13 @@ const ORDER_STATUSES = [
   "refunded",
 ] as const;
 
-const PAYMENT_STATUSES = ["unpaid", "paid", "refunded", "failed"] as const;
-const PAYMENT_METHODS = [
+export const PAYMENT_STATUSES = [
+  "unpaid",
+  "paid",
+  "refunded",
+  "failed",
+] as const;
+export const PAYMENT_METHODS = [
   "cod",
   "bank_transfer",
   "credit_card",
@@ -119,6 +124,7 @@ export function toOrder(value: unknown): Order {
     items.reduce((sum, item) => sum + item.total, 0),
   );
   const shippingFee = asNumber(record.shippingFee);
+  const assemblyFee = asNumber(record.assemblyFee);
   const discount = asNumber(record.discount);
 
   return {
@@ -138,8 +144,12 @@ export function toOrder(value: unknown): Order {
     items,
     subtotal,
     shippingFee,
+    assemblyFee,
     discount,
-    total: asNumber(record.total, subtotal + shippingFee - discount),
+    total: asNumber(
+      record.total,
+      subtotal + shippingFee + assemblyFee - discount,
+    ),
     status: asEnum(record.status, ORDER_STATUSES, "pending"),
     paymentStatus: asEnum(record.paymentStatus, PAYMENT_STATUSES, "unpaid"),
     paymentMethod: asEnum(record.paymentMethod, PAYMENT_METHODS, "cod"),

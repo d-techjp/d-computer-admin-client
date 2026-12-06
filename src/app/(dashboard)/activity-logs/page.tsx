@@ -15,7 +15,7 @@ import { DataTable } from "@/components/common/DataTable";
 import { PageHeader } from "@/components/common/PageHeader";
 import {
   DatePickerPresetRange,
-  DEFAULT_DATE_RANGE,
+  defaultDateRange,
   type DateRangeSearchValue,
 } from "@/components/form/DatePickerPresetRange";
 import { FormItemLayout } from "@/components/form/FormItemLayout";
@@ -41,7 +41,8 @@ interface LogFilters {
   dateRange: DateRangeSearchValue;
 }
 
-const DEFAULT_FILTERS: LogFilters = { keyword: "", dateRange: DEFAULT_DATE_RANGE };
+/** Hàm chứ không phải hằng: khoảng ngày mặc định phải tính theo hôm nay lúc dùng */
+const defaultFilters = (): LogFilters => ({ keyword: "", dateRange: defaultDateRange() });
 
 const ACTION_OPTIONS: SelectOption[] = Object.entries(ACTIVITY_ACTION_LABEL).map(
   ([value, label]) => ({ label, value }),
@@ -90,8 +91,8 @@ export default function ActivityLogsPage() {
   const [rows, setRows] = useState<ActivityLog[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState<LogFilters>(DEFAULT_FILTERS);
-  const [appliedFilters, setAppliedFilters] = useState<LogFilters>(DEFAULT_FILTERS);
+  const [filters, setFilters] = useState<LogFilters>(defaultFilters);
+  const [appliedFilters, setAppliedFilters] = useState<LogFilters>(defaultFilters);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [selected, setSelected] = useState<ActivityLog>();
@@ -249,8 +250,9 @@ export default function ActivityLogsPage() {
 
   const reset = () => {
     setPage(1);
-    setFilters(DEFAULT_FILTERS);
-    setAppliedFilters(DEFAULT_FILTERS);
+    const next = defaultFilters();
+    setFilters(next);
+    setAppliedFilters(next);
   };
 
   const patchFilters = (patch: Partial<LogFilters>) =>

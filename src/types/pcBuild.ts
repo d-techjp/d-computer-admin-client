@@ -1,3 +1,5 @@
+import type { OrderStatus, PaymentMethod, PaymentStatus } from "./order";
+
 /**
  * Cấu hình Build PC soạn tại quầy (`/admin/pc-builds`). Giá đều là JPY đã gồm thuế.
  * Nhóm linh kiện do backend suy ra từ danh mục sản phẩm — FE không tự gán.
@@ -48,6 +50,17 @@ export interface PcBuildCustomerFields {
   customerAddress: string;
 }
 
+/** Một đơn đã tạo từ cấu hình (tóm tắt) — một cấu hình lên được nhiều đơn */
+export interface PcBuildOrderSummary {
+  id: string;
+  code: string;
+  status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  paymentMethod: PaymentMethod;
+  total: number;
+  createdAt: string;
+}
+
 export interface PcBuild extends PcBuildCustomerFields {
   id: string;
   code: string;
@@ -61,6 +74,8 @@ export interface PcBuild extends PcBuildCustomerFields {
   itemCount: number;
   createdByName?: string;
   updatedByName?: string;
+  /** Mới nhất trước */
+  orders: PcBuildOrderSummary[];
   createdAt: string;
   updatedAt: string;
 }

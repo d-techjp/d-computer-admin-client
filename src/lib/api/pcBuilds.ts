@@ -7,15 +7,20 @@ import type {
   PcBuildCustomerSuggestion,
   PcBuildInvoice,
   PcBuildItem,
+  PcBuildOrderSummary,
   PcBuildSlot,
   PcBuildSlotInfo,
 } from "@/types/pcBuild";
 
+import type { Order } from "@/types/order";
+
 import { apiFetch } from "./client";
-import { parseListResponse, toListQuery, type ApiListParams } from "./pagination";
+import { ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES, toOrder } from "./orders";
+import { compactPayload, parseListResponse, toListQuery, type ApiListParams } from "./pagination";
 import {
   asArray,
   asBoolean,
+  asEnum,
   asIsoDate,
   asNumber,
   asOptionalEnum,
@@ -92,8 +97,22 @@ export function toPcBuild(value: unknown): PcBuild {
     itemCount: asNumber(record.itemCount, items.length),
     createdByName: asOptionalString(record.createdByName),
     updatedByName: asOptionalString(record.updatedByName),
+    orders: asArray(record.orders).map(toOrderSummary),
     createdAt: asIsoDate(record.createdAt),
     updatedAt: asIsoDate(record.updatedAt),
+  };
+}
+
+function toOrderSummary(value: unknown): PcBuildOrderSummary {
+  const record = asRecord(value);
+  return {
+    id: asString(record.id),
+    code: asString(record.code),
+    status: asEnum(record.status, ORDER_STATUSES, "pending"),
+    paymentStatus: asEnum(record.paymentStatus, PAYMENT_STATUSES, "unpaid"),
+    paymentMethod: asEnum(record.paymentMethod, PAYMENT_METHODS, "cash"),
+    total: asNumber(record.total),
+    createdAt: asIsoDate(record.createdAt),
   };
 }
 
@@ -128,6 +147,24 @@ export function duplicatePcBuild(id: string) {
   return apiFetch<unknown>(`/pc-builds/${id}/duplicate`, {
     method: "POST",
   }).then(toPcBuild);
+}
+
+export interface PcBuildOrderPayload {
+  paymentMethod: "cash" | "bank_transfer" | "stripe_terminal";
+  customerEmail?: string;
+  discount?: number;
+  note?: string;
+}
+
+/**
+ * Tạo đơn tại quầy từ cấu hình — linh kiện, khách, phí lắp ráp do backend đọc từ
+ * cấu hình. `stripe_terminal` trả đơn `awaiting_payment`: thu tiền tiếp qua `/pos/*`.
+ */
+export function createPcBuildOrder(id: string, payload: PcBuildOrderPayload): Promise<Order> {
+  return apiFetch<unknown>(`/pc-builds/${id}/order`, {
+    method: "POST",
+    body: compactPayload(payload),
+  }).then(toOrder);
 }
 
 export function deletePcBuild(id: string) {

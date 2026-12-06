@@ -11,7 +11,7 @@ import { DataTable } from "@/components/common/DataTable";
 import { PageHeader } from "@/components/common/PageHeader";
 import {
   DatePickerPresetRange,
-  DEFAULT_DATE_RANGE,
+  defaultDateRange,
   type DateRangeSearchValue,
 } from "@/components/form/DatePickerPresetRange";
 import { FormItemLayout } from "@/components/form/FormItemLayout";
@@ -39,7 +39,8 @@ interface LedgerFilters {
   dateRange: DateRangeSearchValue;
 }
 
-const DEFAULT_FILTERS: LedgerFilters = { keyword: "", dateRange: DEFAULT_DATE_RANGE };
+/** Hàm chứ không phải hằng: khoảng ngày mặc định phải tính theo hôm nay lúc dùng */
+const defaultFilters = (): LedgerFilters => ({ keyword: "", dateRange: defaultDateRange() });
 
 const REFERENCE_OPTIONS = Object.entries(INVENTORY_REFERENCE_TYPE_LABEL).map(
   ([value, label]) => ({ label, value }),
@@ -64,8 +65,8 @@ export function InventoryLedgerPage({ type, title, description }: InventoryLedge
   const [rows, setRows] = useState<InventoryTransaction[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState<LedgerFilters>(DEFAULT_FILTERS);
-  const [appliedFilters, setAppliedFilters] = useState<LedgerFilters>(DEFAULT_FILTERS);
+  const [filters, setFilters] = useState<LedgerFilters>(defaultFilters);
+  const [appliedFilters, setAppliedFilters] = useState<LedgerFilters>(defaultFilters);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [modalOpen, setModalOpen] = useState(false);
@@ -214,8 +215,9 @@ export function InventoryLedgerPage({ type, title, description }: InventoryLedge
 
   const reset = () => {
     setPage(1);
-    setFilters(DEFAULT_FILTERS);
-    setAppliedFilters(DEFAULT_FILTERS);
+    const next = defaultFilters();
+    setFilters(next);
+    setAppliedFilters(next);
   };
 
   return (

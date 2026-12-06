@@ -138,6 +138,16 @@ export function usePcBuildEditor(buildId?: string) {
     }
   };
 
+  /** Tải lại sau khi tạo đơn: backend đã cập nhật đơn giá snapshot + liên kết đơn */
+  const reload = useCallback(async () => {
+    if (!build) return;
+    try {
+      applyBuild(await fetchPcBuild(build.id));
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : "Không tải lại được cấu hình");
+    }
+  }, [applyBuild, build, message]);
+
   const totals = useMemo(() => {
     const partsTotal = partsTotalOf(lines);
     const total = partsTotal + Math.max(0, Math.round(form.assemblyFee || 0));
@@ -157,6 +167,7 @@ export function usePcBuildEditor(buildId?: string) {
     updateForm,
     changeLines,
     save,
+    reload,
   };
 }
 

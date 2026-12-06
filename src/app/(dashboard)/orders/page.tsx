@@ -16,7 +16,7 @@ import {
 } from "@/components/common/StatusTag";
 import {
   DatePickerPresetRange,
-  DEFAULT_DATE_RANGE,
+  defaultDateRange,
   type DateRangeSearchValue,
 } from "@/components/form/DatePickerPresetRange";
 import { FormItemLayout } from "@/components/form/FormItemLayout";
@@ -45,10 +45,11 @@ interface OrderFilters {
   dateRange: DateRangeSearchValue;
 }
 
-const INITIAL_FILTERS: OrderFilters = {
+/** Hàm chứ không phải hằng: khoảng ngày mặc định phải tính theo hôm nay lúc dùng */
+const initialFilters = (): OrderFilters => ({
   keyword: "",
-  dateRange: DEFAULT_DATE_RANGE,
-};
+  dateRange: defaultDateRange(),
+});
 
 interface OrderSort {
   sortBy: string;
@@ -82,9 +83,9 @@ export default function OrdersPage() {
   const [rows, setRows] = useState<Order[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState<OrderFilters>(INITIAL_FILTERS);
+  const [filters, setFilters] = useState<OrderFilters>(initialFilters);
   const [appliedFilters, setAppliedFilters] =
-    useState<OrderFilters>(INITIAL_FILTERS);
+    useState<OrderFilters>(initialFilters);
   const [sort, setSort] = useState<OrderSort>(DEFAULT_SORT);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
@@ -297,8 +298,9 @@ export default function OrdersPage() {
 
   const reset = () => {
     setPage(1);
-    setFilters(INITIAL_FILTERS);
-    setAppliedFilters(INITIAL_FILTERS);
+    const next = initialFilters();
+    setFilters(next);
+    setAppliedFilters(next);
     setSort(DEFAULT_SORT);
   };
 

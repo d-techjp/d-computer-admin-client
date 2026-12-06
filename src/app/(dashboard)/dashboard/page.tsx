@@ -18,7 +18,7 @@ import { LineAreaChart } from "@/components/charts/LineAreaChart";
 import { PieDonutChart } from "@/components/charts/PieDonutChart";
 import {
   DatePickerPresetRange,
-  DEFAULT_DATE_RANGE,
+  defaultDateRange,
   type DateRangeSearchValue,
 } from "@/components/form/DatePickerPresetRange";
 import routes from "@/config/routes";
@@ -39,14 +39,15 @@ const RECENT_ORDERS_LIMIT = 6;
 export default function DashboardPage() {
   const { message } = App.useApp();
   const mode = useThemeStore((state) => state.mode);
-  const [range, setRange] = useState<DateRangeSearchValue>(DEFAULT_DATE_RANGE);
+  const [range, setRange] = useState<DateRangeSearchValue>(defaultDateRange);
   const [overview, setOverview] = useState<DashboardOverview>();
   const [loading, setLoading] = useState(true);
   const [recentOrders, setRecentOrders] = useState<Order[]>([]);
   const [recentLoading, setRecentLoading] = useState(true);
 
-  const from = toIsoStart(range.from ?? DEFAULT_DATE_RANGE.from);
-  const to = toIsoEnd(range.to ?? DEFAULT_DATE_RANGE.to);
+  const fallback = range.from && range.to ? range : defaultDateRange();
+  const from = toIsoStart(range.from ?? fallback.from);
+  const to = toIsoEnd(range.to ?? fallback.to);
 
   /**
    * Đổi khoảng ngày nhanh tay có thể để response cũ về sau response mới, nên

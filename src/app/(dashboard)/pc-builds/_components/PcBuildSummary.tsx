@@ -7,6 +7,7 @@ import { FormItemLayout } from "@/components/form/FormItemLayout";
 import { currencyInputFormatter, currencyInputParser, formatCurrency } from "@/lib/utils";
 
 import { isPriceChanged } from "./editorLines";
+import { PcBuildOrderSection } from "./PcBuildOrderSection";
 import type { PcBuildEditorState } from "./usePcBuildEditor";
 
 interface PcBuildSummaryProps {
@@ -109,6 +110,7 @@ export function PcBuildSummary({ editor, onPreview }: PcBuildSummaryProps) {
               Xem trước & in 請求書
             </Button>
           </Tooltip>
+          <PcBuildOrderSection editor={editor} />
         </div>
       </Card>
     </div>

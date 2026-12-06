@@ -9,6 +9,7 @@ import dayjs from "dayjs";
 import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { DataTable } from "@/components/common/DataTable";
+import { OrderStatusTag } from "@/components/common/StatusTag";
 import { PageHeader } from "@/components/common/PageHeader";
 import { FormItemLayout } from "@/components/form/FormItemLayout";
 import { SearchFilterBar } from "@/components/form/SearchFilterBar";
@@ -124,6 +125,27 @@ export default function PcBuildsPage() {
         width: 140,
         align: "right",
         render: (value: number) => <span className="font-semibold">{formatCurrency(value)}</span>,
+      },
+      {
+        title: "Đơn hàng",
+        key: "order",
+        width: 170,
+        // Mới nhất trước: hiện đơn gần nhất + tổng số đơn của cấu hình
+        render: (_, record) => {
+          const [latest] = record.orders;
+          if (!latest) return <span className="text-muted">—</span>;
+          return (
+            <div className="flex flex-col items-start gap-1">
+              <Space size={4}>
+                <Link href={routes.orders.detail(latest.id)}>{latest.code}</Link>
+                {record.orders.length > 1 && (
+                  <span className="text-muted text-xs">+{record.orders.length - 1} đơn</span>
+                )}
+              </Space>
+              <OrderStatusTag status={latest.status} />
+            </div>
+          );
+        },
       },
       {
         title: "Người tạo",
