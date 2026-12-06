@@ -1,8 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Button, Card, Input, type InputRef, Skeleton, Space } from "antd";
-import { ScanLine, Search } from "lucide-react";
+import { useState } from "react";
+import { Card, Skeleton } from "antd";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import routes from "@/config/routes";
@@ -16,25 +15,7 @@ import { usePcBuildEditor } from "./usePcBuildEditor";
 /** Màn soạn / sửa một cấu hình Build PC (`/pc-builds/new`, `/pc-builds/[id]`) */
 export function PcBuildEditor({ buildId }: { buildId?: string }) {
   const editor = usePcBuildEditor(buildId);
-  const [code, setCode] = useState("");
-  const [scanning, setScanning] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const inputRef = useRef<InputRef>(null);
-
-  // Không disable ô quét lúc đang tra: input bị disable sẽ mất focus, máy quét
-  // "gõ" mã tiếp theo vào hư không
-  const submitCode = async () => {
-    if (scanning) return;
-    setScanning(true);
-    const submitted = code;
-    // Chỉ xoá ô nếu chưa có mã mới được gõ/quét vào trong lúc chờ
-    if (await editor.addByCode(submitted)) {
-      setCode((current) => (current === submitted ? "" : current));
-    }
-    setScanning(false);
-    // Giữ focus ở ô quét để quét liên tục linh kiện tiếp theo
-    inputRef.current?.focus();
-  };
 
   const title = editor.build ? `${editor.build.code} · ${editor.build.name}` : "Tạo cấu hình";
 
@@ -51,38 +32,15 @@ export function PcBuildEditor({ buildId }: { buildId?: string }) {
       ) : (
         <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
           <div className="flex min-w-0 flex-col gap-4">
-            <Card title="Linh kiện">
-              <div className="flex flex-col gap-4">
-                <Space.Compact className="w-full">
-                  <Input
-                    ref={inputRef}
-                    allowClear
-                    prefix={<ScanLine size={18} className="text-muted" />}
-                    placeholder="Quét mã hoặc gõ SKU rồi nhấn Enter / Tìm — tự vào đúng nhóm"
-                    value={code}
-                    onChange={(event) => setCode(event.target.value)}
-                    onPressEnter={() => void submitCode()}
-                  />
-                  <Button
-                    type="primary"
-                    icon={<Search size={16} />}
-                    loading={scanning}
-                    disabled={!code.trim()}
-                    onClick={() => void submitCode()}
-                  >
-                    Tìm
-                  </Button>
-                </Space.Compact>
-                <SlotTable
-                  slots={editor.slots}
-                  lines={editor.lines}
-                  onChange={editor.changeLines}
-                />
-              </div>
+            {/* Khách hàng lên đầu, gọn một hàng: đúng thứ tự làm việc tại quầy (hỏi
+                khách rồi mới chọn linh kiện), không bị chìm dưới danh sách linh kiện,
+                và cột tổng tiền bên phải vẫn thấy nút Lưu / In ngay */}
+            <Card title="Khách hàng" size="small">
+              <CustomerSection value={editor.form} onChange={editor.updateForm} />
             </Card>
 
-            <Card title="Khách hàng">
-              <CustomerSection value={editor.form} onChange={editor.updateForm} />
+            <Card title="Linh kiện">
+              <SlotTable slots={editor.slots} lines={editor.lines} onChange={editor.changeLines} />
             </Card>
           </div>
 

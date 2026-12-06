@@ -4,7 +4,6 @@
  */
 import type {
   PcBuild,
-  PcBuildComponent,
   PcBuildCustomerSuggestion,
   PcBuildInvoice,
   PcBuildItem,
@@ -162,27 +161,6 @@ export function fetchPcBuildInvoice(id: string): Promise<PcBuildInvoice> {
         invoiceRegistrationNumber: asOptionalString(shop.invoiceRegistrationNumber),
       },
       pcBuild: toPcBuild(record.pcBuild),
-    };
-  });
-}
-
-/** Tra linh kiện theo mã quét; backend trả kèm nhóm, 400 nếu ngoài 9 nhóm */
-export function lookupPcBuildComponent(code: string): Promise<PcBuildComponent> {
-  return apiFetch<unknown>("/pc-builds/components/lookup", {
-    query: { code },
-  }).then((payload) => {
-    const record = asRecord(payload);
-    return {
-      variantId: asString(record.variantId),
-      slot: asOptionalEnum(record.slot, SLOTS) ?? "cpu",
-      sku: asString(record.sku),
-      productName: asString(record.productName),
-      variantName: asString(record.variantName),
-      price: asNumber(record.price),
-      stock: asNumber(record.stock),
-      trackInventory: asBoolean(record.trackInventory, true),
-      sellable: asBoolean(record.sellable, true),
-      thumbnail: asOptionalString(record.thumbnail),
     };
   });
 }

@@ -13,7 +13,7 @@ import type { PcBuildInvoice } from "@/types/pcBuild";
  * trên nền xám để xem trước sát với giấy thật.
  */
 const PREVIEW_CSS = `html{background:#e5e7eb}
-body{width:210mm;min-height:297mm;margin:16px auto;padding:12mm 10mm;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}`;
+body{width:210mm;min-height:297mm;margin:16px auto;padding:10mm;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}`;
 
 interface InvoicePreviewModalProps {
   buildId?: string;

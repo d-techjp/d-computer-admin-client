@@ -57,7 +57,7 @@ export function CustomerSection({ value, onChange }: CustomerSectionProps) {
     });
 
   return (
-    <div className="grid gap-3 md:grid-cols-2">
+    <div className="grid gap-3 md:grid-cols-3">
       <FormItemLayout
         label="Số điện thoại"
         helpText="Để trống nếu khách vãng lai. Nhập số để tìm khách cũ."
@@ -113,7 +113,7 @@ export function CustomerSection({ value, onChange }: CustomerSectionProps) {
         />
       </FormItemLayout>
 
-      <FormItemLayout label="Địa chỉ khách (tuỳ chọn)" className="md:col-span-2">
+      <FormItemLayout label="Địa chỉ khách (tuỳ chọn)">
         <Input
           prefix={<MapPin size={16} className="text-muted" />}
           placeholder="HYOGO-AKASHI"

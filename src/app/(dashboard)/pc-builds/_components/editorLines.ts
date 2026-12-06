@@ -1,9 +1,4 @@
-import type {
-  PcBuildComponent,
-  PcBuildComponentRow,
-  PcBuildItem,
-  PcBuildSlot,
-} from "@/types/pcBuild";
+import type { PcBuildComponentRow, PcBuildItem, PcBuildSlot } from "@/types/pcBuild";
 
 /**
  * Một dòng linh kiện đang soạn trên màn Build PC. `price` là giá HIỆN TẠI — đúng
@@ -43,10 +38,6 @@ export function lineFromItem(item: PcBuildItem): EditorLine {
     quantity: item.quantity,
     missing: !item.variantId || !item.live,
   };
-}
-
-export function lineFromComponent(component: PcBuildComponent): EditorLine {
-  return { ...component, quantity: 1, missing: false };
 }
 
 export function isShortage(line: EditorLine) {

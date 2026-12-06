@@ -9,17 +9,14 @@ import {
   createPcBuild,
   fetchPcBuild,
   fetchPcBuildSlots,
-  lookupPcBuildComponent,
   updatePcBuild,
   type PcBuildPayload,
 } from "@/lib/api/pcBuilds";
 import type { PcBuild, PcBuildCustomerFields, PcBuildSlotInfo } from "@/types/pcBuild";
 
 import {
-  addLine,
   includedTaxOf,
   isShortage,
-  lineFromComponent,
   lineFromItem,
   partsTotalOf,
   type EditorLine,
@@ -105,19 +102,6 @@ export function usePcBuildEditor(buildId?: string) {
     setDirty(true);
   };
 
-  const addByCode = async (code: string) => {
-    const trimmed = code.trim();
-    if (!trimmed) return false;
-    try {
-      const component = await lookupPcBuildComponent(trimmed);
-      changeLines((prev) => addLine(prev, lineFromComponent(component)));
-      return true;
-    } catch (error) {
-      message.error(error instanceof Error ? error.message : "Không tìm thấy linh kiện");
-      return false;
-    }
-  };
-
   const save = async () => {
     if (!form.name.trim()) {
       message.warning("Nhập tên cấu hình trước khi lưu");
@@ -172,7 +156,6 @@ export function usePcBuildEditor(buildId?: string) {
     shortageCount: lines.filter(isShortage).length,
     updateForm,
     changeLines,
-    addByCode,
     save,
   };
 }

@@ -24,15 +24,6 @@ export interface PcBuildItemLive {
   thumbnail?: string;
 }
 
-/** Linh kiện tra được bằng mã quét */
-export interface PcBuildComponent extends PcBuildItemLive {
-  variantId: string;
-  slot: PcBuildSlot;
-  sku: string;
-  productName: string;
-  variantName: string;
-}
-
 export interface PcBuildItem {
   id: string;
   slot: PcBuildSlot;

@@ -90,29 +90,34 @@ function section(title: string, lines: string[]) {
   return `<div class="section"><div class="section-title">${title}</div>${content}</div>`;
 }
 
+/*
+ * Giữ nguyên bố cục sheet 請求書, chỉ thu nhỏ chữ (8pt, bảng 7.5pt) và bảng để một cấu
+ * hình thường gặp (~10 linh kiện) chiếm khoảng hơn nửa tờ A4.
+ */
 const STYLES = `
-  @page { size: A4; margin: 12mm 10mm; }
+  @page { size: A4; margin: 10mm; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
-    font-size: 10.5pt; color: #000; line-height: 1.5; }
-  .title { text-align: center; font-size: 18pt; font-weight: 700; letter-spacing: 0.3em; margin-bottom: 6mm; }
+    font-size: 8pt; color: #000; line-height: 1.35; }
+  .title { text-align: center; font-size: 14pt; font-weight: 700; letter-spacing: 0.3em; margin-bottom: 2.5mm; }
   .meta { display: flex; justify-content: space-between; }
-  .bill-to { margin-top: 5mm; }
-  .label-bg { background: #f5f5f5; font-weight: 700; padding: 0.5mm 2mm; }
-  .customer-name { background: #f5f5f5; font-size: 14pt; font-weight: 700; padding: 0.5mm 2mm; }
-  .customer-address { padding: 1mm 2mm; min-height: 9mm; }
-  .amount { display: flex; align-items: baseline; gap: 12mm; margin: 4mm 0 2mm; padding-left: 2mm; }
-  .amount .label { font-size: 12pt; font-weight: 700; }
-  .amount .value { font-size: 16pt; font-weight: 700; border-bottom: 1.5px solid #000; padding: 0 4mm; }
-  table.items { width: 100%; border-collapse: collapse; }
-  .items th { background: #e9eef3; font-weight: 700; text-align: center; border: 1px solid #b7c2cc; padding: 1.2mm 1mm; }
-  .items td { border: 1px solid #ccd3da; padding: 1.2mm 1.5mm; vertical-align: top; overflow-wrap: anywhere; }
+  .bill-to { margin-top: 2.5mm; }
+  .label-bg { background: #f5f5f5; font-weight: 700; padding: 0.4mm 2mm; }
+  .customer-name { background: #f5f5f5; font-size: 10.5pt; font-weight: 700; padding: 0.4mm 2mm; }
+  .customer-address { padding: 0.5mm 2mm; min-height: 5mm; }
+  .amount { display: flex; align-items: baseline; gap: 8mm; margin: 2mm 0 2mm; padding-left: 2mm; }
+  .amount .label { font-size: 10pt; font-weight: 700; }
+  .amount .value { font-size: 13pt; font-weight: 700; border-bottom: 1.5px solid #000; padding: 0 4mm; }
+  table.items { width: 100%; border-collapse: collapse; font-size: 7.5pt; line-height: 1.2; }
+  .items th { background: #e9eef3; font-weight: 700; text-align: center; border: 1px solid #b7c2cc; padding: 0.6mm 1mm; }
+  .items td { border: 1px solid #ccd3da; padding: 0.4mm 1.5mm; vertical-align: top; overflow-wrap: anywhere; }
+  .items tr { break-inside: avoid; }
   .items td.c { text-align: center; white-space: nowrap; }
   .items tfoot td { font-weight: 700; }
   .items tfoot td.blank { border: 0; }
-  .section { margin-top: 4mm; break-inside: avoid; }
-  .section-title { background: #f5f5f5; font-weight: 700; padding: 0.5mm 2mm; margin-bottom: 1mm; }
-  .line { padding: 0 2mm; min-height: 1.5em; }
+  .section { margin-top: 2mm; break-inside: avoid; }
+  .section-title { background: #f5f5f5; font-weight: 700; padding: 0.4mm 2mm; margin-bottom: 0.3mm; }
+  .line { padding: 0 2mm; min-height: 1.35em; }
 `;
 
 /**
