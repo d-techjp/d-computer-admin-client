@@ -62,6 +62,8 @@ import { listProducts } from "@/lib/api/products";
 import { printOrderReceipt } from "@/lib/printReceipt";
 import { cn, formatCurrency } from "@/lib/utils";
 
+import { usePosScan } from "./_components/usePosScan";
+
 /** Một dòng có thể bán: biến thể đang bật của sản phẩm đang bán */
 interface SellableVariant {
   variantId: string;
@@ -274,6 +276,11 @@ export default function PosPage() {
       );
     });
   };
+
+  // Máy quét gõ mã + Enter: khớp đúng SKU/JAN thì vào giỏ luôn
+  const { scan } = usePosScan(addToCart);
+  const onSearchEnter = () =>
+    void scan(keyword).then((handled) => handled && setKeyword(""));
 
   const setQuantity = (variantId: string, quantity: number) => {
     setCart((lines) =>
@@ -573,9 +580,10 @@ export default function PosPage() {
             <Input
               allowClear
               prefix={<Search size={16} className="text-muted" />}
-              placeholder="Tìm theo tên hoặc SKU"
+              placeholder="Quét mã, tìm theo tên hoặc SKU"
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
+              onPressEnter={onSearchEnter}
               className="w-56 sm:w-72"
             />
           }

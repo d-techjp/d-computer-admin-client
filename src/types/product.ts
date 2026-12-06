@@ -81,6 +81,8 @@ export interface Category {
   id: string;
   name: string;
   slug: string;
+  /** Mã ghép vào SKU chuẩn `{DANH MỤC}-{HÃNG}-{SỐ}`; trống = backend tự suy từ slug */
+  skuCode?: string;
   parentId?: string;
   parentName?: string;
   productCount: number;
@@ -93,6 +95,8 @@ export interface Brand {
   id: string;
   name: string;
   slug: string;
+  /** Mã ghép vào SKU chuẩn `{DANH MỤC}-{HÃNG}-{SỐ}`; trống = backend tự suy từ slug */
+  skuCode?: string;
   country: string;
   productCount: number;
   createdAt: string;

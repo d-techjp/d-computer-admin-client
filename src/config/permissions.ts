@@ -39,6 +39,8 @@ export const ROUTE_PERMISSIONS: RoutePermissionRule[] = [
   // Bán tại quầy tạo đơn + thu tiền — backend dùng chung quyền quản lý đơn
   { path: routes.pos, permission: "orders.manage" },
   { path: routes.warehouse.index, permission: "inventory.manage" },
+  // In tem đi kèm nhập kho; backend `GET /variants/lookup` nhận cả inventory.manage
+  { path: routes.warehouse.labels, permission: "inventory.manage" },
   { path: routes.posts.index, permission: "articles.manage" },
   { path: routes.activityLogs, permission: "logs.view" },
   // Mặc định chỉ admin: nhân viên đổi hộp thư nhận đơn thì chủ shop mất thông báo

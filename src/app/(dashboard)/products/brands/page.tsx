@@ -12,6 +12,7 @@ import { TextField } from "@/components/form/fields";
 import { FormItemLayout } from "@/components/form/FormItemLayout";
 import { SearchFilterBar } from "@/components/form/SearchFilterBar";
 import { createBrand, deleteBrand, listBrands, updateBrand } from "@/lib/api/catalog";
+import { SKU_CODE_PATTERN } from "@/lib/sku";
 import { formatNumber } from "@/lib/utils";
 import { DEFAULT_PAGE_SIZE } from "@/types/common";
 import type { Brand } from "@/types/product";
@@ -23,6 +24,7 @@ interface BrandFilters {
 interface BrandFormValues {
   name: string;
   slug?: string;
+  skuCode?: string;
   country?: string;
 }
 
@@ -63,7 +65,7 @@ export default function BrandsPage() {
   }, [loadRows]);
 
   const { control, handleSubmit, reset: resetForm } = useForm<BrandFormValues>({
-    defaultValues: { name: "", slug: "", country: "" },
+    defaultValues: { name: "", slug: "", skuCode: "", country: "" },
   });
 
   const openModal = (brand?: Brand) => {
@@ -71,6 +73,7 @@ export default function BrandsPage() {
     resetForm({
       name: brand?.name ?? "",
       slug: brand?.slug ?? "",
+      skuCode: brand?.skuCode ?? "",
       country: brand?.country ?? "",
     });
     setModalOpen(true);
@@ -82,6 +85,7 @@ export default function BrandsPage() {
       const payload = {
         name: values.name,
         slug: values.slug,
+        skuCode: values.skuCode?.trim().toUpperCase(),
         country: values.country,
         isActive: true,
       };
@@ -130,6 +134,12 @@ export default function BrandsPage() {
     () => [
       { title: "Thương hiệu", dataIndex: "name", width: 200 },
       { title: "Đường dẫn", dataIndex: "slug", width: 180 },
+      {
+        title: "Mã SKU",
+        dataIndex: "skuCode",
+        width: 100,
+        render: (value?: string) => <span className="font-mono">{value || "—"}</span>,
+      },
       { title: "Xuất xứ", dataIndex: "country", width: 160, render: (value?: string) => value || "—" },
       {
         title: "Số sản phẩm",
@@ -237,6 +247,14 @@ export default function BrandsPage() {
             control={control}
             label="Đường dẫn"
             helpText="Bỏ trống để backend tự sinh từ tên thương hiệu"
+          />
+          <TextField
+            name="skuCode"
+            control={control}
+            label="Mã SKU"
+            placeholder="VD: LOGI"
+            helpText="2–5 ký tự A–Z, 0–9, ghép vào SKU gợi ý (MOU-LOGI-0001). Bỏ trống để tự sinh. Đổi mã không đổi SKU đã cấp"
+            rules={{ pattern: { value: SKU_CODE_PATTERN, message: "Chỉ gồm 2–5 ký tự A–Z, 0–9" } }}
           />
           <TextField name="country" control={control} label="Xuất xứ" />
         </div>

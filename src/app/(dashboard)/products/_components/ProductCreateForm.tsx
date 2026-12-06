@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { App, Button, Input, InputNumber, Radio, Switch, Tooltip } from "antd";
 import { GripVertical, Info, Plus, Trash2 } from "lucide-react";
@@ -25,7 +25,9 @@ import { loadCatalogOptions } from "@/lib/api/catalog";
 import type { ImageInput } from "@/lib/api/formData";
 import { createProduct, updateProductDescription } from "@/lib/api/products";
 import { uploadImage } from "@/lib/api/uploads";
+import type { SkuSuggestion } from "@/lib/api/skus";
 import { setBundleItems, type VariantPayload } from "@/lib/api/variants";
+import { SKU_FORMAT_MESSAGE, SKU_PATTERN } from "@/lib/sku";
 import { cn, currencyInputFormatter, currencyInputParser, formatCurrency } from "@/lib/utils";
 import type { SelectOption } from "@/types/common";
 import {
@@ -43,6 +45,8 @@ import {
 
 import { SpecListField, toSpecifications } from "./shared/SpecListField";
 import { VariantPickerModal, type PickedVariant } from "./bundle/VariantPickerModal";
+import { SkuStatus } from "./sku/SkuStatus";
+import { useSkuSuggestion } from "./sku/useSkuSuggestion";
 
 interface VariantRow {
   name: string;
@@ -172,6 +176,23 @@ export function ProductCreateForm({ productType }: { productType: ProductType })
   const showVariantTable = isStandard && multiVariant;
   /** Dịch vụ không quản kho; combo derived lấy tồn từ thành phần nên cũng không nhập tay */
   const showStockFields = !isService && !(isBundle && bundlePolicy === "derived_from_components");
+
+  // SKU chuẩn {DANH MỤC}-{HÃNG}-{SỐ}: tự điền khi chọn danh mục/hãng, dòng đã gõ tay giữ nguyên
+  const [categoryId, brandId, variantRows] = useWatch({
+    control,
+    name: ["categoryId", "brandId", "variants"],
+  });
+  const fillSku = useCallback(
+    (index: number, sku: string) => setValue(`variants.${index}.sku`, sku, { shouldDirty: true }),
+    [setValue],
+  );
+  const { suggestion: skuSuggestion, applySuggestion } = useSkuSuggestion({
+    categoryId,
+    brandId,
+    multiVariant: showVariantTable,
+    rows: variantRows,
+    onFill: fillSku,
+  });
 
   const addBundleComponent = (picked: PickedVariant) => {
     setBundleComponents((current) => {
@@ -470,6 +491,8 @@ export function ProductCreateForm({ productType }: { productType: ProductType })
           ) : (
             <SingleVariantFields
               control={control}
+              skuSuggestion={skuSuggestion}
+              onApplySkuSuggestion={applySuggestion}
               disabled={submitting}
               showStock={showStockFields}
               isBundle={isBundle}
@@ -555,7 +578,16 @@ export function ProductCreateForm({ productType }: { productType: ProductType })
         <section className="bg-card border-line shadow-card mt-4 space-y-3 rounded-lg border p-4">
           <div className="flex items-center justify-between">
             <h3 className="text-fg font-semibold">Các phiên bản</h3>
-            <span className="text-muted text-sm">{fields.length} phiên bản</span>
+            <div className="flex items-center gap-3">
+              {skuSuggestion && (
+                <Tooltip title={`Ghi đè mọi SKU bằng ${skuSuggestion.prefix}… + tên phiên bản`}>
+                  <Button size="small" disabled={submitting} onClick={applySuggestion}>
+                    Điền SKU theo chuẩn
+                  </Button>
+                </Tooltip>
+              )}
+              <span className="text-muted text-sm">{fields.length} phiên bản</span>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -620,14 +652,17 @@ export function ProductCreateForm({ productType }: { productType: ProductType })
                     <Controller
                       control={control}
                       name={`variants.${index}.sku`}
-                      rules={{ required: true }}
+                      rules={{ required: true, pattern: SKU_PATTERN }}
                       render={({ field, fieldState }) => (
-                        <Input
-                          {...field}
-                          disabled={submitting}
-                          status={fieldState.error ? "error" : undefined}
-                          placeholder="VD: ASU-16-512"
-                        />
+                        <div className="flex items-center gap-1">
+                          <Input
+                            {...field}
+                            disabled={submitting}
+                            status={fieldState.error ? "error" : undefined}
+                            placeholder="Chọn danh mục để gợi ý"
+                          />
+                          <SkuStatus sku={field.value} prefix={skuSuggestion?.prefix} compact />
+                        </div>
                       )}
                     />
                     <Controller
@@ -849,18 +884,22 @@ function BundleComponentsField({
 /** Khối giá/kho cho sản phẩm một phiên bản — ghi thẳng vào `variants[0]` */
 function SingleVariantFields({
   control,
+  skuSuggestion,
+  onApplySkuSuggestion,
   disabled,
   showStock,
   isBundle,
 }: {
   control: ReturnType<typeof useForm<ProductCreateFormValues>>["control"];
+  skuSuggestion?: SkuSuggestion;
+  onApplySkuSuggestion: () => void;
   disabled?: boolean;
   showStock: boolean;
   isBundle: boolean;
 }) {
-  const [price, compareAtPrice, costPrice] = useWatch({
+  const [price, compareAtPrice, costPrice, sku] = useWatch({
     control,
-    name: ["variants.0.price", "variants.0.compareAtPrice", "variants.0.costPrice"],
+    name: ["variants.0.price", "variants.0.compareAtPrice", "variants.0.costPrice", "variants.0.sku"],
   });
 
   const discountPercent =
@@ -880,10 +919,21 @@ function SingleVariantFields({
         control={control}
         label="Mã SKU"
         required
-        placeholder={isBundle ? "VD: COMBO-DELL-MX" : "VD: ASU-LAP-0001"}
-        rules={{ required: "Vui lòng nhập mã SKU" }}
+        placeholder={isBundle ? "VD: COMBO-DELL-MX" : "Chọn danh mục để gợi ý"}
+        rules={{
+          required: "Vui lòng nhập mã SKU",
+          pattern: { value: SKU_PATTERN, message: SKU_FORMAT_MESSAGE },
+        }}
         disabled={disabled}
       />
+      <div className="-mt-2 flex flex-wrap items-center justify-between gap-2">
+        <SkuStatus sku={sku} prefix={skuSuggestion?.prefix} />
+        {skuSuggestion && sku?.trim().toUpperCase() !== skuSuggestion.sku && (
+          <Button type="link" size="small" className="px-0" disabled={disabled} onClick={onApplySkuSuggestion}>
+            Dùng SKU gợi ý {skuSuggestion.sku}
+          </Button>
+        )}
+      </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <CurrencyField

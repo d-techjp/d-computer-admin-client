@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import {
   App,
   Alert,
@@ -15,7 +16,16 @@ import {
   Tag,
   Tooltip,
 } from "antd";
-import { Camera, GripVertical, ImageOff, Plus, RotateCcw, Trash2, Warehouse } from "lucide-react";
+import {
+  Camera,
+  GripVertical,
+  ImageOff,
+  Plus,
+  QrCode,
+  RotateCcw,
+  Trash2,
+  Warehouse,
+} from "lucide-react";
 
 import { PermissionGate } from "@/components/auth/PermissionGate";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -25,6 +35,7 @@ import {
   type BulkVariantUpdateItem,
   type VariantPayload,
 } from "@/lib/api/variants";
+import { labelPrintHref } from "@/lib/labels/labelFormats";
 import {
   cn,
   currencyInputFormatter,
@@ -37,6 +48,7 @@ import { isLowStock, optionLabelOf, type ProductVariant } from "@/types/variant"
 
 import { AddVariantModal } from "./AddVariantModal";
 import { AdjustStockModal } from "./AdjustStockModal";
+import { confirmSkuChange } from "./confirmSkuChange";
 import { VariantImagesModal } from "./VariantImagesModal";
 
 /** Các trường sửa được ngay trên bảng */
@@ -124,7 +136,7 @@ interface VariantsTabProps {
  * tác đó thuộc quyền `inventory.manage` chứ không phải `product.manage`.
  */
 export function VariantsTab({ product, onVariantsChange, onReload }: VariantsTabProps) {
-  const { message } = App.useApp();
+  const { message, modal } = App.useApp();
   const { has } = usePermissions();
   const [variants, setVariants] = useState<ProductVariant[]>(product.variants);
   const [drafts, setDrafts] = useState<Record<string, VariantDraft>>(() =>
@@ -232,6 +244,7 @@ export function VariantsTab({ product, onVariantsChange, onReload }: VariantsTab
 
     const payload = diffDraft(variant, draft);
     if (!isDirty(payload)) return true;
+    if (payload.sku && !(await confirmSkuChange(modal, [variant.sku]))) return false;
 
     // Chuyển mặc định là thao tác đôi: dòng này nhả cờ, dòng kia nhận. Gửi lẻ
     // vế nhả thì request không có `isDefault: true` nào để backend gỡ cờ cũ —
@@ -288,6 +301,9 @@ export function VariantsTab({ product, onVariantsChange, onReload }: VariantsTab
       if (isDirty(payload)) items.push({ id: variant.id, ...payload });
     });
     if (items.length === 0) return;
+
+    const renamed = variants.filter((variant) => items.some((i) => i.id === variant.id && i.sku));
+    if (renamed.length > 0 && !(await confirmSkuChange(modal, renamed.map((v) => v.sku)))) return;
 
     const itemIds = items.map((item) => item.id);
     setSavingAll(true);
@@ -669,6 +685,16 @@ export function VariantsTab({ product, onVariantsChange, onReload }: VariantsTab
                               onClick={() => setAdjustingVariant(variant)}
                               aria-label={`Điều chỉnh tồn kho ${variant.sku}`}
                             />
+                          </Tooltip>
+                          <Tooltip title="In tem QR">
+                            <Link href={labelPrintHref(variant.sku)}>
+                              <Button
+                                type="text"
+                                size="small"
+                                icon={<QrCode size={14} />}
+                                aria-label={`In tem ${variant.sku}`}
+                              />
+                            </Link>
                           </Tooltip>
                         </PermissionGate>
                       </>

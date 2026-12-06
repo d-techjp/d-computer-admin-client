@@ -5,9 +5,12 @@ import { App, Input, InputNumber, Modal, Select } from "antd";
 
 import { FormItemLayout } from "@/components/form/FormItemLayout";
 import { createVariant } from "@/lib/api/variants";
+import { SKU_PATTERN } from "@/lib/sku";
 import { currencyInputFormatter, currencyInputParser } from "@/lib/utils";
 import type { Product } from "@/types/product";
 import type { ProductVariant } from "@/types/variant";
+
+import { SkuStatus } from "../sku/SkuStatus";
 
 interface AddVariantModalProps {
   open: boolean;
@@ -87,7 +90,11 @@ export function AddVariantModal({
   );
 
   const invalid =
-    !form.sku.trim() || form.price === undefined || missingOption || duplicated || skuDuplicated;
+    !SKU_PATTERN.test(form.sku.trim()) ||
+    form.price === undefined ||
+    missingOption ||
+    duplicated ||
+    skuDuplicated;
 
   const onSubmit = async () => {
     if (invalid) return;
@@ -177,8 +184,9 @@ export function AddVariantModal({
             value={form.sku}
             status={skuDuplicated ? "error" : undefined}
             onChange={(event) => patch({ sku: event.target.value })}
-            placeholder="VD: ASU-16-512"
+            placeholder="VD: SKU gốc + hậu tố, NGPC-DT-0021-16GB"
           />
+          {!skuDuplicated && <SkuStatus sku={form.sku} />}
         </FormItemLayout>
 
         <div className="grid grid-cols-2 gap-4">

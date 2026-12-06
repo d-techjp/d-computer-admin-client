@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { App, Input, InputNumber, Modal, Select } from "antd";
 
 import { FormItemLayout } from "@/components/form/FormItemLayout";
@@ -9,6 +10,7 @@ import {
   createInventoryImport,
   listInventoryStock,
 } from "@/lib/api/inventory";
+import { labelPrintHref } from "@/lib/labels/labelFormats";
 import { cn, formatNumber } from "@/lib/utils";
 import {
   INVENTORY_EXPORT_REASONS,
@@ -136,8 +138,18 @@ export function InventoryMovementModal({
         await createInventoryExport(payload);
       }
 
+      const done = `Đã ${isImport ? "nhập" : "xuất"} ${formatNumber(quantity)} cho ${selected.sku}`;
+      // Hàng mới nhập thường cần dán tem ngay — mở sẵn màn in với đúng số lượng vừa nhập
       message.success(
-        `Đã ${isImport ? "nhập" : "xuất"} ${formatNumber(quantity)} cho ${selected.sku}`,
+        isImport ? (
+          <span>
+            {done}.{" "}
+            <Link href={labelPrintHref(selected.sku, quantity)}>In {formatNumber(quantity)} tem</Link>
+          </span>
+        ) : (
+          done
+        ),
+        isImport ? 8 : undefined,
       );
       onDone();
       onClose();

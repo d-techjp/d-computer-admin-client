@@ -53,6 +53,7 @@ export const routes = {
     index: "/warehouse",
     stockIn: "/warehouse/stock-in",
     stockOut: "/warehouse/stock-out",
+    labels: "/warehouse/labels",
   },
 
   posts: {

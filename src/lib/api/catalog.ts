@@ -8,11 +8,12 @@ import type { Brand, Category } from "@/types/product";
 
 import { apiFetch } from "./client";
 import { compactPayload, parseListResponse, toListQuery, type ApiListParams } from "./pagination";
-import { asBoolean, asIsoDate, asNumber, asRecord, asString } from "./parse";
+import { asBoolean, asIsoDate, asNumber, asOptionalString, asRecord, asString } from "./parse";
 
 export interface CategoryPayload {
   name?: string;
   slug?: string;
+  skuCode?: string;
   description?: string;
   imageUrl?: string;
   parentId?: string;
@@ -23,6 +24,7 @@ export interface CategoryPayload {
 export interface BrandPayload {
   name?: string;
   slug?: string;
+  skuCode?: string;
   description?: string;
   logoUrl?: string;
   website?: string;
@@ -39,6 +41,7 @@ export function toCategory(value: unknown): Category {
     id: asString(record.id),
     name: asString(record.name),
     slug: asString(record.slug),
+    skuCode: asOptionalString(record.skuCode),
     parentId: asString(record.parentId ?? parent.id) || undefined,
     parentName: asString(record.parentName ?? parent.name) || undefined,
     productCount: asNumber(record.productCount ?? record.productsCount),
@@ -55,6 +58,7 @@ export function toBrand(value: unknown): Brand {
     id: asString(record.id),
     name: asString(record.name),
     slug: asString(record.slug),
+    skuCode: asOptionalString(record.skuCode),
     country: asString(record.country),
     productCount: asNumber(record.productCount ?? record.productsCount),
     createdAt: asIsoDate(record.createdAt ?? record.created_at),

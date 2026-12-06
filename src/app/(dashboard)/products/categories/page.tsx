@@ -29,6 +29,7 @@ import {
   reorderCategories,
   updateCategory,
 } from "@/lib/api/catalog";
+import { SKU_CODE_PATTERN } from "@/lib/sku";
 import type { SelectOption } from "@/types/common";
 import type { Category } from "@/types/product";
 
@@ -37,6 +38,7 @@ const ROOT_LABEL = "D-Tech Danh mục sản phẩm";
 interface CategoryFormValues {
   name: string;
   slug?: string;
+  skuCode?: string;
   parentId?: string;
 }
 
@@ -157,7 +159,7 @@ export default function CategoriesPage() {
   }, [parentId, parsedTrail]);
 
   const { control, handleSubmit, reset: resetForm } = useForm<CategoryFormValues>({
-    defaultValues: { name: "", slug: "" },
+    defaultValues: { name: "", slug: "", skuCode: "" },
   });
 
   const openModal = (category?: Category) => {
@@ -165,6 +167,7 @@ export default function CategoriesPage() {
     resetForm({
       name: category?.name ?? "",
       slug: category?.slug ?? "",
+      skuCode: category?.skuCode ?? "",
       parentId: category?.parentId,
     });
     setModalOpen(true);
@@ -176,6 +179,7 @@ export default function CategoriesPage() {
       const payload = {
         name: values.name,
         slug: values.slug,
+        skuCode: values.skuCode?.trim().toUpperCase(),
         // Tạo mới: luôn nằm trong danh mục đang xem, không cho chọn khác.
         // Sửa: vẫn cho đổi cha qua select.
         parentId: editing ? values.parentId : parentId,
@@ -322,6 +326,12 @@ export default function CategoriesPage() {
       },
       { title: "Đường dẫn", dataIndex: "slug", width: 180 },
       {
+        title: "Mã SKU",
+        dataIndex: "skuCode",
+        width: 100,
+        render: (value?: string) => <span className="font-mono">{value || "—"}</span>,
+      },
+      {
         title: "Hiển thị",
         dataIndex: "isActive",
         width: 100,
@@ -441,6 +451,14 @@ export default function CategoriesPage() {
             control={control}
             label="Đường dẫn"
             helpText="Bỏ trống để backend tự sinh từ tên danh mục"
+          />
+          <TextField
+            name="skuCode"
+            control={control}
+            label="Mã SKU"
+            placeholder="VD: MOU"
+            helpText="2–5 ký tự A–Z, 0–9, ghép vào SKU gợi ý (MOU-LOGI-0001). Tên tiếng Nhật không tự sinh được — nên nhập tay. Đổi mã không đổi SKU đã cấp"
+            rules={{ pattern: { value: SKU_CODE_PATTERN, message: "Chỉ gồm 2–5 ký tự A–Z, 0–9" } }}
           />
           {editing ? (
             <SelectField
