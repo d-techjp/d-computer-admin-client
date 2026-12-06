@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import {
   CheckboxField,
   ImageUploadField,
+  NumberField,
   SelectField,
   SwitchField,
   TextAreaField,
@@ -29,6 +30,7 @@ interface GeneralFormValues {
   brandId?: string;
   shortDescription: string;
   isFeatured: boolean;
+  warrantyMonths: number | null;
   active: boolean;
   images: UploadedImage[];
   specs: ProductSpec[];
@@ -41,6 +43,7 @@ function toFormValues(product: Product): GeneralFormValues {
     brandId: product.brandId || undefined,
     shortDescription: product.shortDescription,
     isFeatured: product.isFeatured,
+    warrantyMonths: product.warrantyMonths ?? null,
     active: product.status === "active",
     images: productImagesOf(product).map((url, index) => ({
       id: `${product.id}-img-${index}`,
@@ -113,6 +116,7 @@ export function GeneralTab({
           // bật/tắt giữa đang bán và Chưa bán.
           status: values.active ? "active" : "draft",
           isFeatured: values.isFeatured,
+          warrantyMonths: values.warrantyMonths ?? "null",
           categoryId: values.categoryId,
           brandId: values.brandId,
         },
@@ -201,6 +205,16 @@ export function GeneralTab({
                 disabled={loadingOptions || submitting}
                 options={brandOptions}
                 rules={{ required: "Vui lòng chọn thương hiệu" }}
+              />
+              <NumberField
+                name="warrantyMonths"
+                control={control}
+                label="Bảo hành"
+                suffix="tháng"
+                max={120}
+                placeholder="Chưa khai"
+                helpText="Hiện ở màn chọn linh kiện Build PC. Để trống = chưa khai."
+                disabled={submitting}
               />
               <CheckboxField
                 name="isFeatured"

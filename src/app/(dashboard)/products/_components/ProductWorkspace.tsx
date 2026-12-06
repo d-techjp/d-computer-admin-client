@@ -14,6 +14,7 @@ import type { Product } from "@/types/product";
 import type { ProductVariant } from "@/types/variant";
 
 import { BundleTab } from "./bundle/BundleTab";
+import { AttributesTab } from "./tabs/AttributesTab";
 import { DescriptionTab } from "./tabs/DescriptionTab";
 import { GeneralTab } from "./tabs/GeneralTab";
 import { OptionsTab } from "./options/OptionsTab";
@@ -136,6 +137,12 @@ export function ProductWorkspace({ productId }: { productId: string }) {
         key: "options",
         label: "Biến thể",
         children: <OptionsTab product={product} onReload={load} />,
+      });
+      // Thuộc tính lọc chỉ phục vụ màn chọn linh kiện Build PC — chỉ hàng thường
+      items.push({
+        key: "attributes",
+        label: "Thuộc tính lọc",
+        children: <AttributesTab product={product} />,
       });
     }
 

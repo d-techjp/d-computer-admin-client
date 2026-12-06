@@ -3,6 +3,7 @@ import {
   CreditCard,
   Boxes,
   Building2,
+  Cpu,
   FileText,
   FolderTree,
   GalleryHorizontalEnd,
@@ -18,6 +19,7 @@ import {
   Settings,
   ShieldCheck,
   ShoppingCart,
+  SlidersHorizontal,
   Store,
   Tags,
   UserRound,
@@ -104,6 +106,12 @@ export const menuConfig: MenuItemConfig[] = [
         icon: Tags,
         path: routes.products.brands,
       },
+      {
+        key: "products-attributes",
+        label: "Thuộc tính lọc",
+        icon: SlidersHorizontal,
+        path: routes.products.attributes,
+      },
     ],
   },
   {
@@ -148,6 +156,12 @@ export const menuConfig: MenuItemConfig[] = [
     label: "Bán tại quầy",
     icon: Store,
     path: routes.pos,
+  },
+  {
+    key: "pc-builds",
+    label: "Build PC",
+    icon: Cpu,
+    path: routes.pcBuilds.index,
   },
   {
     key: "warehouse",

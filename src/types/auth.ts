@@ -23,6 +23,7 @@ export type AppPermission =
   | "articles.manage"
   | "orders.manage"
   | "inventory.manage"
+  | "pc_builds.manage"
   | "logs.view"
   | "settings.manage";
 
@@ -41,6 +42,7 @@ export const APP_PERMISSIONS: readonly AppPermission[] = [
   "articles.manage",
   "orders.manage",
   "inventory.manage",
+  "pc_builds.manage",
   "logs.view",
   "settings.manage",
 ] as const;
@@ -60,6 +62,7 @@ export const APP_PERMISSION_LABEL: Record<AppPermission, string> = {
   "articles.manage": "Quản lý bài viết",
   "orders.manage": "Quản lý đơn hàng",
   "inventory.manage": "Quản lý kho",
+  "pc_builds.manage": "Build PC",
   "logs.view": "Xem nhật ký hoạt động",
   "settings.manage": "Quản lý cài đặt hệ thống",
 };

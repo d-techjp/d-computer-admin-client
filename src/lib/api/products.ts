@@ -58,6 +58,11 @@ export interface ProductPayload {
   specifications?: ProductSpec[];
   status?: ProductStatus;
   isFeatured?: boolean;
+  /**
+   * Multipart bỏ qua null/chuỗi rỗng (`appendField`), nên muốn XOÁ bảo hành phải
+   * gửi chuỗi `"null"` — backend đọc thành null.
+   */
+  warrantyMonths?: number | "null";
   categoryId?: string;
   brandId?: string;
 }
@@ -102,6 +107,7 @@ export function toProduct(value: unknown): Product {
     images: asStringArray(record.images),
     specs: toSpecs(record.specifications ?? record.specs),
     isFeatured: asBoolean(record.isFeatured),
+    warrantyMonths: asOptionalNumber(record.warrantyMonths),
     hasVariants: asBoolean(record.hasVariants),
     minPrice: asOptionalNumber(record.minPrice),
     maxPrice: asOptionalNumber(record.maxPrice),

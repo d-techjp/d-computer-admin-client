@@ -26,6 +26,8 @@ export const ROUTE_PERMISSIONS: RoutePermissionRule[] = [
 
   { path: routes.products.categories, permission: "product.category.manage" },
   { path: routes.products.brands, permission: "product.brand.manage" },
+  // Thuộc tính lọc là một phần phân loại hàng -> backend dùng chung quyền danh mục
+  { path: routes.products.attributes, permission: "product.category.manage" },
   { path: routes.products.index, permission: "product.manage" },
 
   // Rule dài hơn thắng (xem SORTED_RULES), nên tiktok/site-info tách quyền
@@ -38,6 +40,7 @@ export const ROUTE_PERMISSIONS: RoutePermissionRule[] = [
   { path: routes.orders.index, permission: "orders.manage" },
   // Bán tại quầy tạo đơn + thu tiền — backend dùng chung quyền quản lý đơn
   { path: routes.pos, permission: "orders.manage" },
+  { path: routes.pcBuilds.index, permission: "pc_builds.manage" },
   { path: routes.warehouse.index, permission: "inventory.manage" },
   // In tem đi kèm nhập kho; backend `GET /variants/lookup` nhận cả inventory.manage
   { path: routes.warehouse.labels, permission: "inventory.manage" },

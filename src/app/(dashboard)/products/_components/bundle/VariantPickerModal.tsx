@@ -14,6 +14,7 @@ import type { ProductVariant } from "@/types/variant";
 export interface PickedVariant {
   variant: ProductVariant;
   productName: string;
+  productStatus: Product["status"];
   thumbnail?: string;
 }
 
@@ -23,6 +24,12 @@ interface VariantPickerModalProps {
   excludeVariantIds: string[];
   onClose: () => void;
   onPick: (picked: PickedVariant) => void;
+  /** Mặc định "Chọn thành phần" (màn combo) */
+  title?: string;
+  /** Chỉ liệt kê sản phẩm thuộc danh mục này (gồm cả danh mục con) — màn Build PC */
+  categoryId?: string;
+  /** Dòng gợi ý dưới ô tìm kiếm */
+  hint?: string;
 }
 
 /**
@@ -39,6 +46,9 @@ export function VariantPickerModal({
   excludeVariantIds,
   onClose,
   onPick,
+  title = "Chọn thành phần",
+  categoryId,
+  hint = "Chỉ hiển thị hàng hoá thường — combo không được chứa combo khác.",
 }: VariantPickerModalProps) {
   const { message } = App.useApp();
   const [keyword, setKeyword] = useState("");
@@ -57,6 +67,8 @@ export function VariantPickerModal({
           limit: 20,
           search,
           productType: "standard",
+          categoryId,
+          includeSubCategories: categoryId ? true : undefined,
           sortBy: "name",
           sortOrder: "ASC",
         });
@@ -67,7 +79,7 @@ export function VariantPickerModal({
         setLoadingProducts(false);
       }
     },
-    [message],
+    [categoryId, message],
   );
 
   // Làm sạch lựa chọn cũ ngay trong lúc render; việc gọi API để trong effect
@@ -112,20 +124,14 @@ export function VariantPickerModal({
     onPick({
       variant,
       productName: selected.name,
+      productStatus: selected.status,
       thumbnail: variant.thumbnail ?? selected.thumbnail ?? selected.images[0],
     });
     onClose();
   };
 
   return (
-    <Modal
-      title="Chọn thành phần"
-      open={open}
-      onCancel={onClose}
-      footer={null}
-      destroyOnHidden
-      width={840}
-    >
+    <Modal title={title} open={open} onCancel={onClose} footer={null} destroyOnHidden width={840}>
       <div className="space-y-3 pt-2">
         <Input
           allowClear
@@ -135,9 +141,7 @@ export function VariantPickerModal({
           onChange={(event) => setKeyword(event.target.value)}
           onPressEnter={() => void searchProducts(keyword)}
         />
-        <p className="text-muted text-xs">
-          Chỉ hiển thị hàng hoá thường — combo không được chứa combo khác.
-        </p>
+        <p className="text-muted text-xs">{hint}</p>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="border-line overflow-hidden rounded-lg border bg-card">

@@ -40,6 +40,8 @@ export interface Product {
   images: string[];
   specs: ProductSpec[];
   isFeatured: boolean;
+  /** Số tháng bảo hành; `undefined` = chưa khai (không phải "không bảo hành") */
+  warrantyMonths?: number;
   /** Denormalized: `true` khi có nhiều hơn 1 biến thể */
   hasVariants: boolean;
   /** Denormalized MIN/MAX giá biến thể — dùng cho khoảng giá ở danh sách */

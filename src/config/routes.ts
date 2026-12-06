@@ -28,6 +28,7 @@ export const routes = {
     detail: (id: string) => `/products/${id}`,
     categories: "/products/categories",
     brands: "/products/brands",
+    attributes: "/products/attributes",
   },
 
   campaigns: {
@@ -48,6 +49,12 @@ export const routes = {
   },
 
   pos: "/pos",
+
+  pcBuilds: {
+    index: "/pc-builds",
+    new: "/pc-builds/new",
+    detail: (id: string) => `/pc-builds/${id}`,
+  },
 
   warehouse: {
     index: "/warehouse",
