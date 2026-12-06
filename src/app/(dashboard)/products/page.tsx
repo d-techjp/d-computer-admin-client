@@ -8,6 +8,7 @@ import type { ColumnsType } from "antd/es/table";
 import { ExternalLink, ImageOff, Layers, Pencil, Plus, Trash2, Warehouse } from "lucide-react";
 
 import { PermissionGate } from "@/components/auth/PermissionGate";
+import { CopyableText } from "@/components/common/CopyableText";
 import { DataTable } from "@/components/common/DataTable";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ProductStatusTag, ProductTypeTag } from "@/components/common/StatusTag";
@@ -324,7 +325,9 @@ export default function ProductsPage() {
                     <span className="text-muted ml-1 text-xs font-normal">(mặc định)</span>
                   )}
                 </div>
-                <div className="text-muted text-xs">{variant.sku}</div>
+                <div className="text-muted text-xs">
+                  <CopyableText text={variant.sku} />
+                </div>
               </div>
             </div>
           );
@@ -440,7 +443,11 @@ export default function ProductsPage() {
                       {formatNumber(record.variantCount || 0)} phiên bản
                     </span>
                   ) : (
-                    <span className="truncate">{defaultVariant?.sku ?? "—"}</span>
+                    defaultVariant?.sku ? (
+                      <CopyableText text={defaultVariant.sku} className="truncate" />
+                    ) : (
+                      <span>—</span>
+                    )
                   )}
                 </div>
               </div>
