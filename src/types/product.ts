@@ -42,6 +42,11 @@ export interface Product {
   isFeatured: boolean;
   /** Số tháng bảo hành; `undefined` = chưa khai (không phải "không bảo hành") */
   warrantyMonths?: number;
+  /** 取り寄せ品: storefront hiện nhãn thay cho giá, không mua online được */
+  isPriceOnRequest: boolean;
+  /** Dự kiến có hàng sau TỪ–ĐẾN bao nhiêu tháng; `undefined` = chưa khai */
+  restockLeadMinMonths?: number;
+  restockLeadMaxMonths?: number;
   /** Denormalized: `true` khi có nhiều hơn 1 biến thể */
   hasVariants: boolean;
   /** Denormalized MIN/MAX giá biến thể — dùng cho khoảng giá ở danh sách */

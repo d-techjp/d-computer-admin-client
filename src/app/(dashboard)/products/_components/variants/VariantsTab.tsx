@@ -621,7 +621,7 @@ export function VariantsTab({ product, onVariantsChange, onReload }: VariantsTab
                     step={1000}
                     formatter={currencyInputFormatter}
                     parser={currencyInputParser}
-                    className="w-[180px] min-w-[180px]"
+                    style={{ width: 180 }}
                     onChange={(price) => patchDraft(variant.id, { price: price ?? undefined })}
                     aria-label={`Giá bán của ${variant.sku}`}
                   />
@@ -633,7 +633,7 @@ export function VariantsTab({ product, onVariantsChange, onReload }: VariantsTab
                     step={1000}
                     formatter={currencyInputFormatter}
                     parser={currencyInputParser}
-                    className="w-[180px] min-w-[180px]"
+                    style={{ width: 180 }}
                     onChange={(value) =>
                       patchDraft(variant.id, { compareAtPrice: value ?? undefined })
                     }
@@ -647,7 +647,7 @@ export function VariantsTab({ product, onVariantsChange, onReload }: VariantsTab
                     step={1000}
                     formatter={currencyInputFormatter}
                     parser={currencyInputParser}
-                    className="w-[180px] min-w-[180px]"
+                    style={{ width: 180 }}
                     onChange={(value) => patchDraft(variant.id, { costPrice: value ?? undefined })}
                     aria-label={`Giá vốn của ${variant.sku}`}
                   />

@@ -134,6 +134,19 @@ body {
   border-radius: 4px;
 }
 
+/*
+ * antd gắn cứng `width: 90px` cho InputNumber bằng CSS KHÔNG nằm trong @layer, nên
+ * thắng mọi class width của Tailwind v4 (nằm trong `@layer utilities`): `w-full`,
+ * `w-20`… trên InputNumber đều bị bỏ qua. Có hậu tố ("tháng", "円") thì 90px chỉ
+ * còn chỗ cho một chữ số, nút tăng/giảm hiện lúc rê chuột đè luôn lên con số.
+ * Mặc định cho ô số giãn hết ô chứa như Input thường; chỗ nào cần bề rộng cố định
+ * thì truyền `style={{ width }}` (inline thắng rule này) — class width vẫn không ăn.
+ */
+.ant-input-number,
+.ant-input-number-affix-wrapper {
+  width: 100%;
+}
+
 .ant-table-container th.ant-table-cell {
   text-align: center;
 }

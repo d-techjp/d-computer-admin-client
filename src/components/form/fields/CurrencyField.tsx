@@ -61,7 +61,6 @@ export function CurrencyField<T extends FieldValues>({
         prefix="¥"
         formatter={currencyInputFormatter}
         parser={currencyInputParser}
-        className="w-full"
       />
     </FormItemLayout>
   );

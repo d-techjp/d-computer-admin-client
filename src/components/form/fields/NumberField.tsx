@@ -61,7 +61,9 @@ export function NumberField<T extends FieldValues>({
         step={step}
         precision={0}
         suffix={suffix}
-        className="w-full"
+        // Có đơn vị phía sau thì bỏ nút tăng/giảm: chúng hiện lúc rê chuột và đè
+        // lên đơn vị. Số ở đây ngắn (tháng, phần trăm), gõ hoặc phím ↑ ↓ là đủ.
+        controls={!suffix}
       />
     </FormItemLayout>
   );

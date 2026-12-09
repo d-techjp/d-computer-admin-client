@@ -63,6 +63,10 @@ export interface ProductPayload {
    * gửi chuỗi `"null"` — backend đọc thành null.
    */
   warrantyMonths?: number | "null";
+  isPriceOnRequest?: boolean;
+  /** Cùng quy ước `"null"` để xoá như `warrantyMonths` */
+  restockLeadMinMonths?: number | "null";
+  restockLeadMaxMonths?: number | "null";
   categoryId?: string;
   brandId?: string;
 }
@@ -108,6 +112,9 @@ export function toProduct(value: unknown): Product {
     specs: toSpecs(record.specifications ?? record.specs),
     isFeatured: asBoolean(record.isFeatured),
     warrantyMonths: asOptionalNumber(record.warrantyMonths),
+    isPriceOnRequest: asBoolean(record.isPriceOnRequest),
+    restockLeadMinMonths: asOptionalNumber(record.restockLeadMinMonths),
+    restockLeadMaxMonths: asOptionalNumber(record.restockLeadMaxMonths),
     hasVariants: asBoolean(record.hasVariants),
     minPrice: asOptionalNumber(record.minPrice),
     maxPrice: asOptionalNumber(record.maxPrice),

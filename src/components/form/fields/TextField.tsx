@@ -57,7 +57,6 @@ export function TextField<T extends FieldValues>({
           placeholder={placeholder}
           min={min}
           max={max}
-          className="w-full"
         />
       ) : type === "password" ? (
         <Input.Password

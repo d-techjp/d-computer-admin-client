@@ -66,7 +66,7 @@ export function LabelQueueTable({
           onChange={(value) =>
             value && onCopiesChange(line.variant.variantId, value)
           }
-          className="w-20"
+          style={{ width: 80 }}
         />
       ),
     },

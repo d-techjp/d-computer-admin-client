@@ -163,7 +163,7 @@ function LineRow({
         disabled={line.missing}
         status={shortage ? "error" : undefined}
         onChange={(value) => value && onQuantity(value)}
-        className="w-20 shrink-0"
+        className="shrink-0" style={{ width: 80 }}
       />
       <div className="w-28 shrink-0 text-right font-semibold">
         {line.missing ? "—" : formatCurrency(Math.round(line.price) * line.quantity)}

@@ -22,6 +22,7 @@ import { productImagesOf, updateProduct } from "@/lib/api/products";
 import type { SelectOption } from "@/types/common";
 import type { Product, ProductSpec } from "@/types/product";
 
+import { RestockLeadField } from "../shared/RestockLeadField";
 import { SpecListField, toSpecifications } from "../shared/SpecListField";
 
 interface GeneralFormValues {
@@ -31,6 +32,9 @@ interface GeneralFormValues {
   shortDescription: string;
   isFeatured: boolean;
   warrantyMonths: number | null;
+  isPriceOnRequest: boolean;
+  restockLeadMinMonths: number | null;
+  restockLeadMaxMonths: number | null;
   active: boolean;
   images: UploadedImage[];
   specs: ProductSpec[];
@@ -44,6 +48,9 @@ function toFormValues(product: Product): GeneralFormValues {
     shortDescription: product.shortDescription,
     isFeatured: product.isFeatured,
     warrantyMonths: product.warrantyMonths ?? null,
+    isPriceOnRequest: product.isPriceOnRequest,
+    restockLeadMinMonths: product.restockLeadMinMonths ?? null,
+    restockLeadMaxMonths: product.restockLeadMaxMonths ?? null,
     active: product.status === "active",
     images: productImagesOf(product).map((url, index) => ({
       id: `${product.id}-img-${index}`,
@@ -117,6 +124,9 @@ export function GeneralTab({
           status: values.active ? "active" : "draft",
           isFeatured: values.isFeatured,
           warrantyMonths: values.warrantyMonths ?? "null",
+          isPriceOnRequest: values.isPriceOnRequest,
+          restockLeadMinMonths: values.restockLeadMinMonths ?? "null",
+          restockLeadMaxMonths: values.restockLeadMaxMonths ?? "null",
           categoryId: values.categoryId,
           brandId: values.brandId,
         },
@@ -239,6 +249,31 @@ export function GeneralTab({
               label="Mô tả ngắn"
               maxLength={500}
               className="resizable-short-description"
+              disabled={submitting}
+            />
+          </section>
+
+          <section className="bg-card border-line shadow-card space-y-4 rounded-lg border p-4">
+            <div>
+              <h3 className="text-fg font-semibold">Hàng đặt theo yêu cầu & thời gian có hàng</h3>
+              <p className="text-muted mt-0.5 text-xs">
+                Cách sản phẩm hiện ngoài trang bán hàng khi không bán sẵn.
+              </p>
+            </div>
+
+            <CheckboxField
+              name="isPriceOnRequest"
+              control={control}
+              label="取り寄せ品 (hàng đặt theo yêu cầu)"
+              text="Hiện nhãn 取り寄せ品 thay cho giá"
+              helpText="Khách không thêm giỏ / đặt online được mà phải liên hệ cửa hàng. Vẫn bán được tại quầy theo giá ở tab Giá & kho."
+              disabled={submitting}
+            />
+
+            <RestockLeadField
+              control={control}
+              minName="restockLeadMinMonths"
+              maxName="restockLeadMaxMonths"
               disabled={submitting}
             />
           </section>

@@ -43,6 +43,7 @@ import {
   type BundleInventoryPolicy,
 } from "@/types/variant";
 
+import { RestockLeadField } from "./shared/RestockLeadField";
 import { SpecListField, toSpecifications } from "./shared/SpecListField";
 import { VariantPickerModal, type PickedVariant } from "./bundle/VariantPickerModal";
 import { SkuStatus } from "./sku/SkuStatus";
@@ -72,6 +73,10 @@ interface ProductCreateFormValues {
   shortDescription: string;
   description: string;
   isFeatured: boolean;
+  /** 取り寄せ品: storefront hiện nhãn thay cho giá — giá được để trống (= 0) */
+  isPriceOnRequest: boolean;
+  restockLeadMinMonths: number | null;
+  restockLeadMaxMonths: number | null;
   active: boolean;
   images: UploadedImage[];
   specs: ProductSpec[];
@@ -99,6 +104,11 @@ const BUNDLE_POLICIES: BundleInventoryPolicy[] = ["derived_from_components", "ow
 const VARIANT_GRID =
   "grid grid-cols-[28px_minmax(140px,1.4fr)_minmax(140px,1.2fr)_repeat(3,minmax(110px,1fr))_repeat(2,minmax(90px,0.8fr))_64px_40px] items-start gap-2";
 
+/** Ô giá đã có số — 0 là giá hợp lệ, chỉ trống mới thiếu */
+function isPriceEntered(value: unknown) {
+  return typeof value === "number" && !Number.isNaN(value);
+}
+
 /** Vị trí `index` sau khi phần tử ở `from` được dời sang `to` (kiểu `Array.splice` 2 lần) */
 function remapIndexAfterMove(index: number, from: number, to: number) {
   if (index === from) return to;
@@ -113,6 +123,9 @@ function defaultValues(productType: ProductType): ProductCreateFormValues {
     shortDescription: "",
     description: "",
     isFeatured: false,
+    isPriceOnRequest: false,
+    restockLeadMinMonths: null,
+    restockLeadMaxMonths: null,
     active: true,
     images: [],
     specs: DEFAULT_SPEC_LABELS.map((name, position) => ({ name, value: "", position })),
@@ -164,9 +177,9 @@ export function ProductCreateForm({ productType }: { productType: ProductType })
   const { fields, append, remove, move } = useFieldArray({ control, name: "variants" });
   const [dragIndex, setDragIndex] = useState<number | null>(null);
 
-  const [multiVariant, defaultVariantIndex, bundlePolicy] = useWatch({
+  const [multiVariant, defaultVariantIndex, bundlePolicy, onRequest] = useWatch({
     control,
-    name: ["multiVariant", "defaultVariantIndex", "bundleInventoryPolicy"],
+    name: ["multiVariant", "defaultVariantIndex", "bundleInventoryPolicy", "isPriceOnRequest"],
   });
 
   const isService = productType === "service";
@@ -265,7 +278,8 @@ export function ProductCreateForm({ productType }: { productType: ProductType })
         return {
           name: row.name.trim() || undefined,
           sku: row.sku.trim(),
-          price: row.price,
+          // 取り寄せ品 được để trống giá — gửi 0 (backend nhận giá 0)
+          price: row.price ?? 0,
           compareAtPrice: row.compareAtPrice,
           costPrice: row.costPrice,
           stock: showStockFields ? (row.stock ?? 0) : undefined,
@@ -287,6 +301,9 @@ export function ProductCreateForm({ productType }: { productType: ProductType })
           specifications: toSpecifications(values.specs),
           status: values.active ? "active" : "draft",
           isFeatured: values.isFeatured,
+          isPriceOnRequest: values.isPriceOnRequest,
+          restockLeadMinMonths: values.restockLeadMinMonths ?? undefined,
+          restockLeadMaxMonths: values.restockLeadMaxMonths ?? undefined,
           categoryId: values.categoryId,
           brandId: values.brandId,
         },
@@ -416,7 +433,22 @@ export function ProductCreateForm({ productType }: { productType: ProductType })
                 text="Hiển thị ở khu vực sản phẩm nổi bật"
                 disabled={submitting}
               />
+              <CheckboxField
+                name="isPriceOnRequest"
+                control={control}
+                label="取り寄せ品 (hàng đặt theo yêu cầu)"
+                text="Hiện nhãn 取り寄せ品 thay cho giá"
+                helpText="Khách phải liên hệ cửa hàng, không đặt online được. Giá có thể để trống (= ¥0)."
+                disabled={submitting}
+              />
             </div>
+
+            <RestockLeadField
+              control={control}
+              minName="restockLeadMinMonths"
+              maxName="restockLeadMaxMonths"
+              disabled={submitting}
+            />
 
             <TextAreaField
               name="shortDescription"
@@ -496,6 +528,7 @@ export function ProductCreateForm({ productType }: { productType: ProductType })
               disabled={submitting}
               showStock={showStockFields}
               isBundle={isBundle}
+              priceOptional={onRequest}
             />
           )}
 
@@ -668,7 +701,7 @@ export function ProductCreateForm({ productType }: { productType: ProductType })
                     <Controller
                       control={control}
                       name={`variants.${index}.price`}
-                      rules={{ required: true, min: 0 }}
+                      rules={{ validate: (value) => onRequest || isPriceEntered(value) }}
                       render={({ field, fieldState }) => (
                         <InputNumber
                           {...field}
@@ -850,7 +883,7 @@ function BundleComponentsField({
                   value={item.quantity}
                   min={1}
                   disabled={disabled}
-                  className="w-20"
+                  style={{ width: 80 }}
                   onChange={(quantity) => updateItem(index, { quantity: quantity ?? 1 })}
                 />
               </label>
@@ -889,6 +922,7 @@ function SingleVariantFields({
   disabled,
   showStock,
   isBundle,
+  priceOptional,
 }: {
   control: ReturnType<typeof useForm<ProductCreateFormValues>>["control"];
   skuSuggestion?: SkuSuggestion;
@@ -896,6 +930,8 @@ function SingleVariantFields({
   disabled?: boolean;
   showStock: boolean;
   isBundle: boolean;
+  /** 取り寄せ品: giá không bắt buộc, để trống = ¥0 */
+  priceOptional: boolean;
 }) {
   const [price, compareAtPrice, costPrice, sku] = useWatch({
     control,
@@ -940,9 +976,13 @@ function SingleVariantFields({
           name="variants.0.price"
           control={control}
           label="Giá bán"
-          required
+          required={!priceOptional}
           step={1000}
-          rules={{ required: "Vui lòng nhập giá bán" }}
+          placeholder={priceOptional ? "Để trống = ¥0" : "0"}
+          helpText={priceOptional ? "取り寄せ品: khách không thấy giá, nhập để bán tại quầy" : undefined}
+          rules={{
+            validate: (value) => priceOptional || isPriceEntered(value) || "Vui lòng nhập giá bán",
+          }}
           disabled={disabled}
         />
         <CurrencyField
