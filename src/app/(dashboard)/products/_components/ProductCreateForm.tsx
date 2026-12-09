@@ -436,9 +436,9 @@ export function ProductCreateForm({ productType }: { productType: ProductType })
               <CheckboxField
                 name="isPriceOnRequest"
                 control={control}
-                label="取り寄せ品 (hàng đặt theo yêu cầu)"
+                label="取り寄せ品 (giá thương lượng)"
                 text="Hiện nhãn 取り寄せ品 thay cho giá"
-                helpText="Khách phải liên hệ cửa hàng, không đặt online được. Giá có thể để trống (= ¥0)."
+                helpText="Không công khai giá: khách liên hệ cửa hàng để thương lượng, không đặt online được. Khi tick, giá có thể để trống (= ¥0)."
                 disabled={submitting}
               />
             </div>

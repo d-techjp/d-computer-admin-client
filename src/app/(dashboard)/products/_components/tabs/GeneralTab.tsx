@@ -255,18 +255,18 @@ export function GeneralTab({
 
           <section className="bg-card border-line shadow-card space-y-4 rounded-lg border p-4">
             <div>
-              <h3 className="text-fg font-semibold">Hàng đặt theo yêu cầu & thời gian có hàng</h3>
+              <h3 className="text-fg font-semibold">Giá thương lượng & thời gian có hàng</h3>
               <p className="text-muted mt-0.5 text-xs">
-                Cách sản phẩm hiện ngoài trang bán hàng khi không bán sẵn.
+                Cách giá và tình trạng hàng hiện ngoài trang bán hàng.
               </p>
             </div>
 
             <CheckboxField
               name="isPriceOnRequest"
               control={control}
-              label="取り寄せ品 (hàng đặt theo yêu cầu)"
+              label="取り寄せ品 (giá thương lượng)"
               text="Hiện nhãn 取り寄せ品 thay cho giá"
-              helpText="Khách không thêm giỏ / đặt online được mà phải liên hệ cửa hàng. Vẫn bán được tại quầy theo giá ở tab Giá & kho."
+              helpText="Không công khai giá: khách liên hệ cửa hàng để thương lượng, không thêm giỏ / đặt online được. Vẫn bán được tại quầy theo giá ở tab Giá & kho. Không tick thì giá hiện bình thường, kể cả ¥0."
               disabled={submitting}
             />
 

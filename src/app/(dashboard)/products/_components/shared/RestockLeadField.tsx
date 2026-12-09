@@ -77,7 +77,7 @@ export function RestockLeadField<T extends FieldValues>({
     <FormItemLayout
       label="Dự kiến có hàng sau"
       error={error}
-      helpText="Hiện trên thẻ và trang sản phẩm khi hết hàng hoặc là 取り寄せ品. Nhập một ô là đủ; để trống cả hai thì không hiện."
+      helpText="Chỉ hiện trên thẻ và trang sản phẩm khi hết hàng. Nhập một ô là đủ; để trống cả hai thì không hiện."
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
         {input(minField, "Từ bao nhiêu tháng")}
