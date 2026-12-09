@@ -16,7 +16,7 @@ import { formatCurrency } from "@/lib/utils";
 
 import { DiscountField } from "./DiscountField";
 import { lineName, maxQuantity, type CartLine } from "./posTypes";
-import { PosThumbnail } from "./PosThumbnail";
+import { PosThumbnail } from "@/components/pos/PosThumbnail";
 import type { PosCart } from "./usePosCart";
 import type { PosCustomerState } from "./usePosCustomer";
 

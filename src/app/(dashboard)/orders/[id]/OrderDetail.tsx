@@ -19,6 +19,7 @@ import { Printer } from "lucide-react";
 import { DataTable } from "@/components/common/DataTable";
 import { PageHeader } from "@/components/common/PageHeader";
 import {
+  InStoreChannelTag,
   OrderStatusTag,
   PaymentStatusTag,
 } from "@/components/common/StatusTag";
@@ -33,7 +34,6 @@ import { formatCurrency, formatNumber } from "@/lib/utils";
 import {
   ORDER_STATUS_LABEL,
   ORDER_STATUS_TRANSITIONS,
-  ORDER_CHANNEL_LABEL,
   PAYMENT_METHOD_LABEL,
   PAYMENT_STATUS_LABEL,
   stripePaymentUrl,
@@ -370,7 +370,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               {order.channel === "in_store" ? (
                 <>
                   <Descriptions.Item label="Kênh bán">
-                    {ORDER_CHANNEL_LABEL[order.channel]}
+                    <InStoreChannelTag />
                   </Descriptions.Item>
                   {order.salesStaffName && (
                     <Descriptions.Item label="Nhân viên bán">

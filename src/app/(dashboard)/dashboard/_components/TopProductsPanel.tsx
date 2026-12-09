@@ -2,17 +2,21 @@
 
 import Link from "next/link";
 
+import { PosThumbnail } from "@/components/pos/PosThumbnail";
 import routes from "@/config/routes";
 import { cn, formatCurrency, formatNumber } from "@/lib/utils";
 import type { DashboardTopProduct } from "@/types/dashboard";
 
 import { DashboardPanel } from "./DashboardPanel";
+import { RankBadge } from "./RankBadge";
+
+// `!` vì reset của antd tô mọi thẻ <a> màu brand — tên sản phẩm là nội dung, không phải link nổi
+const NAME_CLASS = "!text-fg block truncate text-sm font-medium";
 
 /**
- * Danh sách xếp hạng thay cho biểu đồ cột ngang: tên sản phẩm (thường rất dài,
- * kiểu "Combo Dell Vostro 3520 + chuột…") đọc được trọn vẹn, số tiền in thẳng
- * ra chứ không phải dò theo trục. Thanh mảnh bên dưới chỉ để so độ lớn với
- * sản phẩm dẫn đầu — một màu duy nhất vì đây là độ lớn, không phải danh tính.
+ * Mỗi sản phẩm một dòng: huy hiệu hạng, ảnh để nhận ra ngay, tên cắt gọn
+ * một dòng (đủ tên xem ở tooltip), doanh thu ngay dưới tên. Số lượng đã bán nằm
+ * trong ô riêng bên phải — con số người xem tìm đầu tiên.
  */
 export function TopProductsPanel({
   products,
@@ -23,8 +27,6 @@ export function TopProductsPanel({
   loading?: boolean;
   className?: string;
 }) {
-  const maxRevenue = Math.max(0, ...products.map((product) => product.revenue));
-
   return (
     <DashboardPanel
       title="Sản phẩm bán chạy"
@@ -33,63 +35,48 @@ export function TopProductsPanel({
       isEmpty={products.length === 0}
       className={className}
     >
-      <ol className="divide-line divide-y">
-        {products.map((product, index) => {
-          const share = maxRevenue > 0 ? (product.revenue / maxRevenue) * 100 : 0;
+      <ol className="flex flex-col gap-1">
+        {products.map((product, index) => (
+          <li
+            key={product.productId ?? `${product.productName}-${index}`}
+            className="hover:bg-row-hover -mx-2 flex items-center gap-3 rounded-lg px-2 py-2"
+          >
+            <RankBadge rank={index + 1} />
+            <PosThumbnail
+              src={product.thumbnail}
+              alt={product.productName}
+              px={48}
+              className="rounded-lg"
+            />
 
-          return (
-            <li
-              key={product.productId ?? `${product.productName}-${index}`}
-              className="grid grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-x-3 py-3 first:pt-0 last:pb-0"
-            >
-              <span
-                className={cn(
-                  "flex size-7 items-center justify-center rounded-md text-xs font-semibold tabular-nums",
-                  index < 3 ? "bg-brand-soft text-brand" : "bg-subtle text-muted",
-                )}
-              >
-                {index + 1}
-              </span>
-
-              <div className="min-w-0">
-                {product.productId ? (
-                  <Link
-                    href={routes.products.detail(product.productId)}
-                    title={product.productName}
-                    className="text-fg hover:text-brand line-clamp-2 text-sm leading-5 font-medium"
-                  >
-                    {product.productName}
-                  </Link>
-                ) : (
-                  <span
-                    title={`${product.productName} (đã xoá)`}
-                    className="text-fg line-clamp-2 text-sm leading-5 font-medium"
-                  >
-                    {product.productName}
-                  </span>
-                )}
-                <div
-                  className="bg-subtle mt-2 h-1.5 overflow-hidden rounded-full"
-                  role="presentation"
+            <div className="min-w-0 flex-1">
+              {product.productId ? (
+                <Link
+                  href={routes.products.detail(product.productId)}
+                  title={product.productName}
+                  className={cn(NAME_CLASS, "hover:!text-brand")}
                 >
-                  <div
-                    className="bg-brand h-full rounded-full"
-                    style={{ width: `${Math.max(share, 2)}%` }}
-                  />
-                </div>
-              </div>
+                  {product.productName}
+                </Link>
+              ) : (
+                <span title={`${product.productName} (đã xoá)`} className={NAME_CLASS}>
+                  {product.productName}
+                </span>
+              )}
+              <p className="text-muted mt-0.5 text-xs tabular-nums">
+                Doanh thu{" "}
+                <span className="text-content font-medium">{formatCurrency(product.revenue)}</span>
+              </p>
+            </div>
 
-              <div className="text-right">
-                <p className="text-fg text-sm font-semibold whitespace-nowrap tabular-nums">
-                  {formatCurrency(product.revenue)}
-                </p>
-                <p className="text-muted mt-0.5 text-xs whitespace-nowrap">
-                  Đã bán {formatNumber(product.quantity)}
-                </p>
-              </div>
-            </li>
-          );
-        })}
+            <div className="bg-subtle flex min-w-16 shrink-0 flex-col items-center rounded-lg px-3 py-1.5">
+              <span className="text-fg text-lg leading-6 font-bold tabular-nums">
+                {formatNumber(product.quantity)}
+              </span>
+              <span className="text-muted text-[11px] leading-4">đã bán</span>
+            </div>
+          </li>
+        ))}
       </ol>
     </DashboardPanel>
   );

@@ -1,8 +1,10 @@
 "use client";
 
 import { Tag } from "antd";
+import { Store } from "lucide-react";
 
 import {
+  ORDER_CHANNEL_LABEL,
   ORDER_STATUS_LABEL,
   PAYMENT_STATUS_LABEL,
   type OrderStatus,
@@ -97,39 +99,78 @@ const STOCK_COLOR: Record<StockLevel, string> = {
   out_of_stock: "red",
 };
 
+/**
+ * Viên thuốc không viền, nền nhạt cùng tông chữ, chấm tròn đầu dòng báo "đây là
+ * trạng thái". Thay cho Tag mặc định của antd (khung chữ nhật có viền) vốn nặng
+ * nề khi lặp lại ở mọi dòng của bảng.
+ */
+function StatusPill({
+  color,
+  dot = true,
+  children,
+}: {
+  color: string;
+  dot?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <Tag
+      color={color}
+      bordered={false}
+      className="!inline-flex !items-center !gap-1.5 !rounded-full !px-2.5 !py-0.5 !text-xs !leading-5 !font-medium"
+    >
+      {dot && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />}
+      {children}
+    </Tag>
+  );
+}
+
 export const OrderStatusTag = ({ status }: { status: OrderStatus }) => (
-  <Tag color={ORDER_COLOR[status]}>{ORDER_STATUS_LABEL[status]}</Tag>
+  <StatusPill color={ORDER_COLOR[status]}>{ORDER_STATUS_LABEL[status]}</StatusPill>
 );
 
 export const PaymentStatusTag = ({ status }: { status: PaymentStatus }) => (
-  <Tag color={PAYMENT_COLOR[status]}>{PAYMENT_STATUS_LABEL[status]}</Tag>
+  <StatusPill color={PAYMENT_COLOR[status]}>{PAYMENT_STATUS_LABEL[status]}</StatusPill>
 );
 
 export const ProductStatusTag = ({ status }: { status: ProductStatus }) => (
-  <Tag color={PRODUCT_COLOR[status]}>{PRODUCT_STATUS_LABEL[status]}</Tag>
+  <StatusPill color={PRODUCT_COLOR[status]}>{PRODUCT_STATUS_LABEL[status]}</StatusPill>
 );
 
 export const ProductTypeTag = ({ type }: { type: ProductType }) =>
   type === "standard" ? null : (
-    <Tag color={PRODUCT_TYPE_COLOR[type]}>{PRODUCT_TYPE_LABEL[type]}</Tag>
+    <StatusPill color={PRODUCT_TYPE_COLOR[type]} dot={false}>{PRODUCT_TYPE_LABEL[type]}</StatusPill>
   );
 
 export const PostStatusTag = ({ status }: { status: PostStatus }) => (
-  <Tag color={POST_COLOR[status]}>{POST_STATUS_LABEL[status]}</Tag>
+  <StatusPill color={POST_COLOR[status]}>{POST_STATUS_LABEL[status]}</StatusPill>
 );
 
 export const CustomerStatusTag = ({ status }: { status: CustomerStatus }) => (
-  <Tag color={CUSTOMER_COLOR[status]}>{CUSTOMER_STATUS_LABEL[status]}</Tag>
+  <StatusPill color={CUSTOMER_COLOR[status]}>{CUSTOMER_STATUS_LABEL[status]}</StatusPill>
 );
 
 export const CustomerTierTag = ({ tier }: { tier: CustomerTier }) => (
-  <Tag color={TIER_COLOR[tier]}>{CUSTOMER_TIER_LABEL[tier]}</Tag>
+  <StatusPill color={TIER_COLOR[tier]} dot={false}>{CUSTOMER_TIER_LABEL[tier]}</StatusPill>
 );
 
 export const AdminStatusTag = ({ status }: { status: AdminUserStatus }) => (
-  <Tag color={ADMIN_COLOR[status]}>{ADMIN_USER_STATUS_LABEL[status]}</Tag>
+  <StatusPill color={ADMIN_COLOR[status]}>{ADMIN_USER_STATUS_LABEL[status]}</StatusPill>
 );
 
 export const StockLevelTag = ({ level }: { level: StockLevel }) => (
-  <Tag color={STOCK_COLOR[level]}>{STOCK_LEVEL_LABEL[level]}</Tag>
+  <StatusPill color={STOCK_COLOR[level]}>{STOCK_LEVEL_LABEL[level]}</StatusPill>
+);
+
+/**
+ * Đánh dấu đơn bán tại quầy. Kênh bán không phải trạng thái nên không dùng màu
+ * trạng thái (tím trùng "đã hoàn tiền"): biểu tượng cửa hàng + tông brand nhạt,
+ * cùng ngôn ngữ với ô kênh bán ở khối "Đơn hàng gần đây". Đơn online chiếm đa
+ * số nên không gắn gì.
+ */
+export const InStoreChannelTag = () => (
+  <span className="bg-brand-soft text-brand inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs leading-5 font-medium whitespace-nowrap">
+    <Store size={12} aria-hidden />
+    {ORDER_CHANNEL_LABEL.in_store}
+  </span>
 );

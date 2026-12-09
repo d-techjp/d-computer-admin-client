@@ -3,6 +3,7 @@ import type {
   DashboardMetric,
   DashboardOverview,
   DashboardRevenuePoint,
+  DashboardStaffSales,
   DashboardStatusSlice,
   DashboardTopProduct,
 } from "@/types/dashboard";
@@ -57,8 +58,19 @@ function toTopProduct(value: unknown): DashboardTopProduct {
   return {
     productId: asOptionalString(record.productId) ?? null,
     productName: asString(record.productName),
+    thumbnail: asOptionalString(record.thumbnail),
     revenue: asNumber(record.revenue),
     quantity: asNumber(record.quantity),
+  };
+}
+
+function toStaffSales(value: unknown): DashboardStaffSales {
+  const record = asRecord(value);
+  return {
+    staffId: asOptionalString(record.staffId) ?? null,
+    staffName: asString(record.staffName),
+    revenue: asNumber(record.revenue),
+    orderCount: asNumber(record.orderCount),
   };
 }
 
@@ -80,6 +92,7 @@ function toOverview(payload: unknown): DashboardOverview {
     revenueByDay: asArray(record.revenueByDay).map(toRevenuePoint),
     statusBreakdown: asArray(record.statusBreakdown).map(toStatusSlice),
     topProducts: asArray(record.topProducts).map(toTopProduct),
+    staffSales: asArray(record.staffSales).map(toStaffSales),
   };
 }
 

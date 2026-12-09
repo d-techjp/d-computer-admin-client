@@ -33,8 +33,18 @@ export interface DashboardTopProduct {
   /** null khi sản phẩm gốc đã bị xoá — tên vẫn còn do order_items lưu snapshot */
   productId: string | null;
   productName: string;
+  /** Ảnh chụp lúc bán — còn cả khi sản phẩm gốc đã xoá */
+  thumbnail?: string;
   revenue: number;
   quantity: number;
+}
+
+export interface DashboardStaffSales {
+  /** null khi tài khoản nhân viên đã bị xoá — tên vẫn còn do đơn chụp lại */
+  staffId: string | null;
+  staffName: string;
+  revenue: number;
+  orderCount: number;
 }
 
 export interface DashboardOverview {
@@ -47,4 +57,6 @@ export interface DashboardOverview {
   /** Đếm TẤT CẢ đơn trong khoảng theo trạng thái, kể cả đã huỷ */
   statusBreakdown: DashboardStatusSlice[];
   topProducts: DashboardTopProduct[];
+  /** Doanh số theo nhân viên bán (đơn tại quầy đã hoàn tất), giảm dần */
+  staffSales: DashboardStaffSales[];
 }

@@ -32,6 +32,7 @@ import type { DashboardOverview } from "@/types/dashboard";
 import { ORDER_STATUS_LABEL, type Order } from "@/types/order";
 
 import { RecentOrdersPanel } from "./_components/RecentOrdersPanel";
+import { StaffSalesChart } from "./_components/StaffSalesChart";
 import { TopProductsPanel } from "./_components/TopProductsPanel";
 
 const RECENT_ORDERS_LIMIT = 6;
@@ -219,9 +220,10 @@ export default function DashboardPage() {
         />
       </div>
 
-      {/* Hai khối danh sách chia đôi để tên sản phẩm và mã đơn đủ chỗ, không phải cuộn ngang */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {/* Ba khối ngang hàng ở màn rộng; hẹp hơn thì xếp chồng để tên và mã đơn đủ chỗ */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <TopProductsPanel products={overview?.topProducts ?? []} loading={loading} />
+        <StaffSalesChart staff={overview?.staffSales ?? []} loading={loading} />
         <RecentOrdersPanel
           orders={recentOrders}
           limit={RECENT_ORDERS_LIMIT}

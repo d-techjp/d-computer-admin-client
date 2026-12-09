@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { App, Button, Input, Select, Tag, Tooltip } from "antd";
+import { App, Button, Input, Select, Tooltip } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import type { SorterResult } from "antd/es/table/interface";
 import dayjs from "dayjs";
@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import {
   OrderStatusTag,
   PaymentStatusTag,
+  InStoreChannelTag,
 } from "@/components/common/StatusTag";
 import {
   DatePickerPresetRange,
@@ -26,7 +27,6 @@ import { listOrders, updateOrderStatus } from "@/lib/api/orders";
 import { formatCurrency } from "@/lib/utils";
 import { DEFAULT_PAGE_SIZE } from "@/types/common";
 import {
-  ORDER_CHANNEL_LABEL,
   ORDER_STATUS_LABEL,
   ORDER_STATUS_TRANSITIONS,
   PAYMENT_METHOD_LABEL,
@@ -179,11 +179,7 @@ export default function OrdersPage() {
             >
               {code}
             </Link>
-            {record.channel === "in_store" && (
-              <Tag color="purple" className="m-0 text-xs">
-                {ORDER_CHANNEL_LABEL.in_store}
-              </Tag>
-            )}
+            {record.channel === "in_store" && <InStoreChannelTag />}
           </div>
         ),
       },

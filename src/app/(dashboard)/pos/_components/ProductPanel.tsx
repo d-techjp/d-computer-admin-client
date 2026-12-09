@@ -6,7 +6,7 @@ import { Plus, ScanLine } from "lucide-react";
 import { cn, formatCurrency } from "@/lib/utils";
 
 import { isSoldOut, lineName, type SellableVariant } from "./posTypes";
-import { PosThumbnail } from "./PosThumbnail";
+import { PosThumbnail } from "@/components/pos/PosThumbnail";
 
 interface ProductPanelProps {
   keyword: string;
