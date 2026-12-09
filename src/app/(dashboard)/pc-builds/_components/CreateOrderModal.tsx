@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Alert, Button, Input, InputNumber, Modal, Segmented, Select } from "antd";
+import { Alert, Button, Input, InputNumber, Modal, Segmented, Select, Space } from "antd";
 import { Banknote, CreditCard, Landmark } from "lucide-react";
 
 import { FormItemLayout } from "@/components/form/FormItemLayout";
@@ -144,7 +144,16 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
             </FormItemLayout>
             {method === "cash" && (
               <FormItemLayout label="Khách đưa">
-                <YenInput value={cashReceived} onChange={setCashReceived} />
+                {/* Phần lớn khách đưa đúng số tiền: một bấm thay vì gõ lại cả con số */}
+                <Space.Compact className="w-full">
+                  <YenInput value={cashReceived} onChange={setCashReceived} />
+                  <Button
+                    type={cashReceived === total ? "primary" : "default"}
+                    onClick={() => setCashReceived(total)}
+                  >
+                    Nhận đủ
+                  </Button>
+                </Space.Compact>
               </FormItemLayout>
             )}
           </div>
