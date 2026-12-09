@@ -51,8 +51,13 @@ function rowsOf({ pcBuild }: PcBuildInvoice): InvoiceRow[] {
 /**
  * HTML đầy đủ của 請求書. `issuedAt` = ngày in, dùng cho cả 発行日 và 販売日
  * (cấu hình được in khi chốt bán tại quầy, bảo hành tính từ ngày này).
+ * `staffName`: chưa có đơn nên 担当者 là nhân viên đang đăng nhập.
  */
-export function buildPcBuildInvoiceHtml(invoice: PcBuildInvoice, issuedAt = new Date()) {
+export function buildPcBuildInvoiceHtml(
+  invoice: PcBuildInvoice,
+  staffName?: string,
+  issuedAt = new Date(),
+) {
   const { shop, pcBuild } = invoice;
   return buildInvoiceHtml({
     number: pcBuild.code,
@@ -66,10 +71,11 @@ export function buildPcBuildInvoiceHtml(invoice: PcBuildInvoice, issuedAt = new 
       "通常使用における自然故障は無償修理または交換対応",
       "※ 落下・衝撃・水没・改造・消耗品・ソフトウェア起因の不具合は保証対象外",
     ],
+    staffName,
     shop,
   });
 }
 
-export function printPcBuildInvoice(invoice: PcBuildInvoice) {
-  printHtml(buildPcBuildInvoiceHtml(invoice));
+export function printPcBuildInvoice(invoice: PcBuildInvoice, staffName?: string) {
+  printHtml(buildPcBuildInvoiceHtml(invoice, staffName));
 }

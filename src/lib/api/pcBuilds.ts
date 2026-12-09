@@ -154,6 +154,8 @@ export interface PcBuildOrderPayload {
   customerEmail?: string;
   discount?: number;
   note?: string;
+  /** Nhân viên bán; bỏ trống thì backend lấy tài khoản đang đăng nhập */
+  salesStaffId?: string;
 }
 
 /**

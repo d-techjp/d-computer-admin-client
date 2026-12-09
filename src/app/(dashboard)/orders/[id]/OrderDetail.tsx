@@ -368,9 +368,16 @@ export function OrderDetail({ orderId }: { orderId: string }) {
                 </Descriptions.Item>
               )}
               {order.channel === "in_store" ? (
-                <Descriptions.Item label="Kênh bán">
-                  {ORDER_CHANNEL_LABEL[order.channel]}
-                </Descriptions.Item>
+                <>
+                  <Descriptions.Item label="Kênh bán">
+                    {ORDER_CHANNEL_LABEL[order.channel]}
+                  </Descriptions.Item>
+                  {order.salesStaffName && (
+                    <Descriptions.Item label="Nhân viên bán">
+                      {order.salesStaffName}
+                    </Descriptions.Item>
+                  )}
+                </>
               ) : (
                 <Descriptions.Item label="Địa chỉ giao">
                   {shippingAddress}

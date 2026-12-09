@@ -19,6 +19,8 @@ export interface PosInvoiceInput {
   }>;
   discount: number;
   total: number;
+  /** Chưa có đơn: lấy nhân viên đang đăng nhập */
+  staffName?: string;
 }
 
 /** `POS-20261209-143005` theo giờ Nhật */
@@ -54,6 +56,7 @@ export function buildPosInvoiceHtml(input: PosInvoiceInput, issuedAt = new Date(
     customerName: input.customerName,
     rows,
     total: input.total,
+    staffName: input.staffName,
     shop: input.shop,
   });
 }

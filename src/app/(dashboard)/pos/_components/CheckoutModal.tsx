@@ -4,6 +4,7 @@ import { Button, Modal, Select, Typography } from "antd";
 import { Banknote, CreditCard, Landmark } from "lucide-react";
 
 import { PaymentPanel } from "@/components/pos/PaymentPanel";
+import { SalesStaffSelect } from "@/components/pos/SalesStaffSelect";
 import type { PosPaymentMethod, PosReaders } from "@/lib/api/pos";
 import { cn, formatCurrency } from "@/lib/utils";
 
@@ -130,6 +131,14 @@ function CheckoutForm({ checkout, total, summary }: CheckoutModalProps) {
             tất và trừ kho ngay.
           </div>
         )}
+      </div>
+
+      <div className="flex items-center gap-3">
+        <span className="text-content shrink-0 text-sm">Nhân viên bán</span>
+        <SalesStaffSelect
+          value={checkout.salesStaffId}
+          onChange={checkout.setSalesStaffId}
+        />
       </div>
 
       <div className="grid grid-cols-[auto_1fr] gap-2">

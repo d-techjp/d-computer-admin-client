@@ -83,6 +83,13 @@ export interface CreatePosOrderPayload {
   customerEmail?: string;
   discount?: number;
   note?: string;
+  /** Nhân viên bán; bỏ trống thì backend lấy tài khoản đang đăng nhập */
+  salesStaffId?: string;
+}
+
+export interface PosStaff {
+  id: string;
+  fullName: string;
 }
 
 function toPosPayment(value: unknown): PosPayment {
@@ -229,4 +236,14 @@ export function fetchPosShop(): Promise<PosShop> {
       ),
     };
   });
+}
+
+/** Nhân viên đang hoạt động — chọn nhân viên bán khi lên đơn */
+export function listPosStaff(): Promise<PosStaff[]> {
+  return apiFetch<unknown>("/pos/staff").then((value) =>
+    asArray(value).map((item) => {
+      const staff = asRecord(item);
+      return { id: asString(staff.id), fullName: asString(staff.fullName) };
+    }),
+  );
 }

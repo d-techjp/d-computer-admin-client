@@ -72,6 +72,8 @@ export interface Order {
   stripeCheckoutSessionId?: string;
   /** Mở giao dịch trên Stripe Dashboard — hoàn tiền làm ở đó. */
   stripePaymentIntentId?: string;
+  /** Nhân viên bán (đơn tại quầy), tên chụp lúc lên đơn — in lên 請求書 / bill */
+  salesStaffName?: string;
   createdAt: string;
   updatedAt?: string;
 }

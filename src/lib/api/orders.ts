@@ -158,6 +158,7 @@ export function toOrder(value: unknown): Order {
     paidAt: asOptionalString(record.paidAt),
     stripeCheckoutSessionId: asOptionalString(record.stripeCheckoutSessionId),
     stripePaymentIntentId: asOptionalString(record.stripePaymentIntentId),
+    salesStaffName: asOptionalString(record.salesStaffName),
     createdAt: asIsoDate(record.createdAt ?? record.created_at),
     updatedAt: asOptionalString(record.updatedAt ?? record.updated_at),
   };

@@ -138,6 +138,7 @@ export function buildReceiptHtml(
   <div class="hr"></div>
   <div>${escapeHtml(dateFormatter.format(new Date(order.paidAt ?? order.createdAt)))}</div>
   <div>注文番号 ${escapeHtml(order.code)}</div>
+  ${order.salesStaffName ? `<div>担当 ${escapeHtml(order.salesStaffName)}</div>` : ""}
   <div class="hr"></div>
 
   ${itemsHtml(order.items)}

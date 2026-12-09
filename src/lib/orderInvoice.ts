@@ -48,6 +48,7 @@ export function buildOrderInvoiceHtml(
     customerAddress: order.shippingAddress,
     rows: rowsOf(receipt),
     total: order.total,
+    staffName: order.salesStaffName,
     shop,
   });
 }

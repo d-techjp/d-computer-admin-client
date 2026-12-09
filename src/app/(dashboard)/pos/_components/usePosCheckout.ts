@@ -57,6 +57,8 @@ export function usePosCheckout({
   const [cashReceived, setCashReceived] = useState<number | null>(null);
   const [readers, setReaders] = useState<PosReaders>();
   const [readerId, setReaderId] = useState<string>();
+  /** Nhân viên bán; `undefined` = người đang đăng nhập. Giữ qua các đơn trong phiên */
+  const [salesStaffId, setSalesStaffId] = useState<string>();
   const [payment, setPayment] = useState<PosPayment>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -107,6 +109,7 @@ export function usePosCheckout({
     const order = await createPosOrder({
       ...buildOrder(),
       paymentMethod: manual,
+      salesStaffId,
     });
     setSuccessCash(manual === "cash" ? (cashReceived ?? undefined) : undefined);
     setSuccessNote(
@@ -125,6 +128,7 @@ export function usePosCheckout({
     const order = await createPosOrder({
       ...buildOrder(),
       paymentMethod: "stripe_terminal",
+      salesStaffId,
     });
     // Hiện bảng thanh toán ngay cả khi đẩy xuống máy lỗi — đơn đã tạo, cho thu lại / huỷ
     setPayment(toPayment(order));
@@ -193,6 +197,8 @@ export function usePosCheckout({
     readers,
     readerId,
     setReaderId,
+    salesStaffId,
+    setSalesStaffId,
     payment,
     error,
     busy,

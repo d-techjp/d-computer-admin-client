@@ -37,6 +37,8 @@ export interface InvoiceSheet {
   total: number;
   /** Các dòng của mục 保証内容; bỏ trống thì không in mục này */
   warranty?: string[];
+  /** Nhân viên bán (担当者), in trong mục 発行元; bỏ trống thì không in dòng này */
+  staffName?: string;
   shop: InvoiceShop;
 }
 
@@ -140,6 +142,7 @@ export function buildInvoiceHtml(sheet: InvoiceSheet) {
         shop.invoiceRegistrationNumber
           ? `登録番号：${escapeHtml(shop.invoiceRegistrationNumber)}`
           : "",
+        sheet.staffName ? `担当者：${escapeHtml(sheet.staffName)}` : "",
       ].filter(Boolean),
     )}`;
 

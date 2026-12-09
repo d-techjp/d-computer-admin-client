@@ -6,6 +6,7 @@ import { Banknote, CreditCard, Landmark } from "lucide-react";
 
 import { FormItemLayout } from "@/components/form/FormItemLayout";
 import { PaymentPanel } from "@/components/pos/PaymentPanel";
+import { SalesStaffSelect } from "@/components/pos/SalesStaffSelect";
 import type { PcBuildOrderPayload } from "@/lib/api/pcBuilds";
 import { currencyInputFormatter, currencyInputParser, formatCurrency } from "@/lib/utils";
 import type { PcBuild } from "@/types/pcBuild";
@@ -56,6 +57,8 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
   const [cashReceived, setCashReceived] = useState<number | null>(null);
   const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
+  /** Nhân viên bán; `undefined` = người đang đăng nhập. Không xoá khi đóng: thường cùng người */
+  const [salesStaffId, setSalesStaffId] = useState<string>();
 
   useEffect(() => {
     if (open && resumeOrderId) void resume(resumeOrderId);
@@ -70,6 +73,7 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
       discount: discount || undefined,
       customerEmail: email.trim() || undefined,
       note: note.trim() || undefined,
+      salesStaffId,
     });
     if (created) onOrderChanged();
   };
@@ -157,6 +161,10 @@ export function CreateOrderModal(props: CreateOrderModalProps) {
               </FormItemLayout>
             )}
           </div>
+
+          <FormItemLayout label="Nhân viên bán">
+            <SalesStaffSelect value={salesStaffId} onChange={setSalesStaffId} />
+          </FormItemLayout>
 
           <FormItemLayout label="Email nhận biên nhận" helpText="Bỏ trống nếu khách không cần">
             <Input type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
