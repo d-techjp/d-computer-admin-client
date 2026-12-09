@@ -13,6 +13,7 @@ import { useFitHeight } from "./_components/useFitHeight";
 import { usePosCart } from "./_components/usePosCart";
 import { usePosCheckout } from "./_components/usePosCheckout";
 import { usePosCustomer } from "./_components/usePosCustomer";
+import { usePosInvoice } from "./_components/usePosInvoice";
 import { usePosProducts } from "./_components/usePosProducts";
 import { usePosScan } from "./_components/usePosScan";
 
@@ -52,6 +53,15 @@ export default function PosPage() {
       (handled) => handled && products.setKeyword(""),
     );
 
+  const invoice = usePosInvoice();
+  const printInvoice = () =>
+    void invoice.print({
+      customerName: customer.selected?.fullName ?? customer.name.trim(),
+      lines: cart.lines,
+      discount: cart.discount,
+      total: cart.total,
+    });
+
   const layoutRef = useRef<HTMLDivElement>(null);
   const fitHeight = useFitHeight(layoutRef);
 
@@ -82,6 +92,8 @@ export default function PosPage() {
           cart={cart}
           customer={customer}
           onEditCustomer={() => setCustomerOpen(true)}
+          onPrintInvoice={printInvoice}
+          printingInvoice={invoice.printing}
           onCheckout={checkout.start}
         />
       </div>

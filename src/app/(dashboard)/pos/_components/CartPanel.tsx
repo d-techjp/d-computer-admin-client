@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Minus,
   Plus,
+  Printer,
   ShoppingCart,
   Trash2,
   UserRound,
@@ -23,6 +24,9 @@ interface CartPanelProps {
   cart: PosCart;
   customer: PosCustomerState;
   onEditCustomer: () => void;
+  /** In 請求書 A4 từ giỏ đang có, trước khi thu tiền */
+  onPrintInvoice: () => void;
+  printingInvoice: boolean;
   onCheckout: () => void;
 }
 
@@ -31,6 +35,8 @@ export function CartPanel({
   cart,
   customer,
   onEditCustomer,
+  onPrintInvoice,
+  printingInvoice,
   onCheckout,
 }: CartPanelProps) {
   const empty = cart.lines.length === 0;
@@ -111,16 +117,27 @@ export function CartPanel({
             {formatCurrency(cart.total)}
           </span>
         </div>
-        <Button
-          type="primary"
-          size="large"
-          block
-          className="h-14 text-lg font-semibold"
-          disabled={empty}
-          onClick={onCheckout}
-        >
-          Thanh toán
-        </Button>
+        <div className="grid grid-cols-[auto_1fr] gap-2">
+          <Button
+            size="large"
+            className="h-14"
+            icon={<Printer size={18} />}
+            disabled={empty}
+            loading={printingInvoice}
+            onClick={onPrintInvoice}
+          >
+            In 請求書
+          </Button>
+          <Button
+            type="primary"
+            size="large"
+            className="h-14 text-lg font-semibold"
+            disabled={empty}
+            onClick={onCheckout}
+          >
+            Thanh toán
+          </Button>
+        </div>
       </section>
     </div>
   );

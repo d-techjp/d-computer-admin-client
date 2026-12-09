@@ -206,3 +206,27 @@ export function simulatePosTap(
     body: compactPayload(payload),
   }).then(toPosPayment);
 }
+
+/** Thông tin cửa hàng in trên 請求書 — lấy ở nhóm POS, không cần quyền cài đặt cửa hàng */
+export interface PosShop {
+  name: string;
+  phone: string;
+  hotline: string;
+  address: string;
+  invoiceRegistrationNumber?: string;
+}
+
+export function fetchPosShop(): Promise<PosShop> {
+  return apiFetch<unknown>("/pos/shop").then((value) => {
+    const record = asRecord(value);
+    return {
+      name: asString(record.name),
+      phone: asString(record.phone),
+      hotline: asString(record.hotline),
+      address: asString(record.address),
+      invoiceRegistrationNumber: asOptionalString(
+        record.invoiceRegistrationNumber,
+      ),
+    };
+  });
+}
