@@ -26,8 +26,10 @@ export interface InvoiceRow {
 export interface InvoiceSheet {
   /** 請求書番号 */
   number: string;
-  /** Ngày in — dùng cho cả 発行日 và 販売日 */
+  /** Ngày in (発行日); cũng là 販売日 khi không truyền `soldAt` */
   issuedAt: Date;
+  /** Ngày bán (販売日) khi khác ngày in, vd in lại 請求書 của đơn cũ */
+  soldAt?: Date;
   customerName?: string;
   customerAddress?: string;
   rows: InvoiceRow[];
@@ -114,7 +116,7 @@ export function buildInvoiceHtml(sheet: InvoiceSheet) {
   const body = `
     <div class="title">請求書</div>
     <div class="meta"><div>発行日：${date}</div><div>請求書番号：${escapeHtml(sheet.number)}</div></div>
-    <div class="meta"><div>販売日：${date}</div></div>
+    <div class="meta"><div>販売日：${dateFormatter.format(sheet.soldAt ?? sheet.issuedAt)}</div></div>
 
     <div class="bill-to">
       <div class="label-bg">ご請求先（宛先）</div>

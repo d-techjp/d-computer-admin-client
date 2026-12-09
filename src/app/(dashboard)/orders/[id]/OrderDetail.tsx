@@ -43,6 +43,8 @@ import {
   type PaymentStatus,
 } from "@/types/order";
 
+import { OrderInvoiceButton } from "../_components/OrderInvoiceButton";
+
 /** Luồng trạng thái chuẩn; đơn đã huỷ nằm ngoài luồng này */
 const FLOW: OrderStatus[] = [
   "pending",
@@ -220,6 +222,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
           <Space wrap>
             <OrderStatusTag status={order.status} />
             <PaymentStatusTag status={order.paymentStatus} />
+            <OrderInvoiceButton orderId={order.id} />
             {order.paymentStatus === "paid" && (
               <Button
                 icon={<Printer size={16} />}

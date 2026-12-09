@@ -37,6 +37,8 @@ import {
   type PaymentStatus,
 } from "@/types/order";
 
+import { OrderInvoiceButton } from "./_components/OrderInvoiceButton";
+
 interface OrderFilters {
   keyword: string;
   status?: OrderStatus;
@@ -276,15 +278,18 @@ export default function OrdersPage() {
       {
         title: "",
         key: "actions",
-        width: 60,
+        width: 88,
         align: "center",
         fixed: "right",
         render: (_, record) => (
-          <Tooltip title="Xem chi tiết">
-            <Link href={routes.orders.detail(record.id)}>
-              <Button type="text" size="small" icon={<Eye size={16} />} />
-            </Link>
-          </Tooltip>
+          <div className="flex items-center justify-center">
+            <OrderInvoiceButton orderId={record.id} iconOnly />
+            <Tooltip title="Xem chi tiết">
+              <Link href={routes.orders.detail(record.id)}>
+                <Button type="text" size="small" icon={<Eye size={16} />} />
+              </Link>
+            </Tooltip>
+          </div>
         ),
       },
     ],

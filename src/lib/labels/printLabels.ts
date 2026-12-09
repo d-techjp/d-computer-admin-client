@@ -25,32 +25,66 @@ const yen = new Intl.NumberFormat("ja-JP");
 const NAME_PT = 7.5;
 const MIN_NAME_PT = 4;
 const VARIANT_PT_GAP = 1;
+const PRICE_PT = 10;
+const MIN_PRICE_PT = 6;
 
 /**
- * In đủ tên sản phẩm (không cắt "…"): tên dài thì giảm dần cỡ chữ tới khi khối
- * chữ lọt trong tem. Chạy sau `fonts.ready` vì đo bằng font dự phòng sẽ lệch;
- * `printHtml` cũng chờ cùng promise đó nhưng đăng ký sau, nên co chữ xong mới in.
- * Cache theo tên vì in nhiều bản của cùng một biến thể thì kết quả như nhau.
+ * In đủ tên sản phẩm (không cắt "…"): chữ tràn khung thì giảm dần cỡ tới khi lọt.
+ * Chạy sau `fonts.ready` vì đo bằng font dự phòng sẽ lệch; `printHtml` cũng chờ
+ * cùng promise đó nhưng đăng ký sau, nên co chữ xong mới in. Cache theo nội dung
+ * tem vì in nhiều bản của cùng một biến thể thì kết quả như nhau.
+ *
+ * - Kiểu `side`: tên + mô tả co cùng nhau trong cột chữ bên phải QR.
+ * - Kiểu `stacked`: dải tên co riêng trong khung cố định ở trên, mô tả co trong
+ *   cột bên phải QR.
+ * Cuối cùng co dòng giá nếu tem hẹp không đủ ngang cho giá 6 chữ số + （税込）.
  */
 const FIT_SCRIPT = `<script>
 (function () {
+  function overflows(box, horizontal) {
+    return horizontal
+      ? box.scrollWidth > box.clientWidth + 0.5
+      : box.scrollHeight > box.clientHeight + 0.5;
+  }
+  function shrink(box, from, min, apply, horizontal) {
+    var size = from;
+    apply(size);
+    while (box && overflows(box, horizontal) && size > min) {
+      size = Math.max(size - 0.25, min);
+      apply(size);
+    }
+    return size;
+  }
+  // Cỡ bắt đầu lấy từ CSS (px → pt) để mỗi khổ tem tự đặt cỡ chữ riêng
+  function cssPt(el) {
+    return el ? parseFloat(getComputedStyle(el).fontSize) * 0.75 : 0;
+  }
+  function px(el) {
+    return function (size) { if (el) el.style.fontSize = size + "pt"; };
+  }
+  function fitLabel(label, cached) {
+    var name = label.querySelector(".name");
+    var variant = label.querySelector(".variant");
+    var info = label.querySelector(".info");
+    var sizes = cached || {};
+    if (label.classList.contains("stacked")) {
+      sizes.name = shrink(name, sizes.name || cssPt(name), ${MIN_NAME_PT}, px(name));
+      sizes.variant = shrink(info, sizes.variant || cssPt(variant), ${MIN_NAME_PT}, px(variant));
+    } else {
+      sizes.name = shrink(info, sizes.name || ${NAME_PT}, ${MIN_NAME_PT}, function (size) {
+        px(name)(size);
+        px(variant)(Math.max(size - ${VARIANT_PT_GAP}, ${MIN_NAME_PT}));
+      });
+    }
+    var price = label.querySelector(".price");
+    sizes.price = shrink(price, sizes.price || cssPt(price), ${MIN_PRICE_PT}, px(price), true);
+    return sizes;
+  }
   function fit() {
     var cache = {};
-    document.querySelectorAll(".info").forEach(function (info) {
-      var name = info.querySelector(".name");
-      var variant = info.querySelector(".variant");
-      var key = info.textContent;
-      var size = cache[key] || ${NAME_PT};
-      var apply = function () {
-        name.style.fontSize = size + "pt";
-        if (variant) variant.style.fontSize = Math.max(size - ${VARIANT_PT_GAP}, ${MIN_NAME_PT}) + "pt";
-      };
-      apply();
-      while (!cache[key] && info.scrollHeight > info.clientHeight + 0.5 && size > ${MIN_NAME_PT}) {
-        size = Math.max(size - 0.25, ${MIN_NAME_PT});
-        apply();
-      }
-      cache[key] = size;
+    document.querySelectorAll(".label").forEach(function (label) {
+      var key = label.textContent;
+      cache[key] = fitLabel(label, cache[key]);
     });
   }
   document.fonts.ready.then(fit);
@@ -72,18 +106,35 @@ async function buildQrSvgs(skus: string[]) {
   return new Map(unique.map((sku, index) => [sku, svgs[index]]));
 }
 
-function labelHtml(variant: ScannedVariant, qrSvg: string, showPrice: boolean) {
+function labelHtml(
+  variant: ScannedVariant,
+  qrSvg: string,
+  showPrice: boolean,
+  layout: LabelFormat["layout"],
+) {
+  const name = `<div class="name">${escapeHtml(variant.productName)}</div>`;
+  const description = variant.variantName
+    ? `<div class="variant">${escapeHtml(variant.variantName)}</div>`
+    : "";
+  const codeAndPrice = `<div>
+      <div class="sku">${escapeHtml(variant.sku)}</div>
+      ${showPrice ? `<div class="price">¥${yen.format(Math.round(variant.price))}<span class="tax">（税込）</span></div>` : ""}
+    </div>`;
+
+  if (layout === "stacked") {
+    return `<div class="label stacked">
+  ${name}
+  <div class="body">
+    <div class="qr">${qrSvg}</div>
+    <div class="info">${description}${codeAndPrice}</div>
+  </div>
+</div>`;
+  }
   return `<div class="label">
   <div class="qr">${qrSvg}</div>
   <div class="info">
-    <div>
-      <div class="name">${escapeHtml(variant.productName)}</div>
-      ${variant.variantName ? `<div class="variant">${escapeHtml(variant.variantName)}</div>` : ""}
-    </div>
-    <div>
-      <div class="sku">${escapeHtml(variant.sku)}</div>
-      ${showPrice ? `<div class="price">¥${yen.format(Math.round(variant.price))}<span class="tax">（税込）</span></div>` : ""}
-    </div>
+    <div>${name}${description}</div>
+    ${codeAndPrice}
   </div>
 </div>`;
 }
@@ -108,9 +159,35 @@ function styles(format: LabelFormat) {
   .name { font-size: ${NAME_PT}pt; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
   .variant { font-size: ${NAME_PT - VARIANT_PT_GAP}pt; line-height: 1.15; margin-top: 0.3mm; overflow-wrap: anywhere; }
   .sku { font-family: Menlo, Consolas, monospace; font-size: 6.5pt; line-height: 1.2; word-break: break-all; }
-  .price { font-size: 10pt; font-weight: 700; line-height: 1.2; white-space: nowrap; }
-  .tax { font-size: 6pt; font-weight: 400; }
-  .blank { width: ${w}mm; height: ${h}mm; }`;
+  .price { font-size: ${PRICE_PT}pt; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+  .tax { font-size: 0.6em; font-weight: 400; }
+  .blank { width: ${w}mm; height: ${h}mm; }
+  ${stackedStyles(format)}`;
+}
+
+/**
+ * Kiểu `stacked`: dải tên cao cố định = phần còn lại phía trên QR (≈ 1/3 tem),
+ * để script co chữ biết khung cần lọt vào. Tem `compact` (linh kiện nhỏ) lề hẹp,
+ * chữ nhỏ hơn và bỏ mô tả vì không còn chỗ đọc được.
+ */
+function stackedStyles({ labelHeight: h, qrSize, compact }: LabelFormat) {
+  const padding = compact ? 1 : 1.5;
+  const gap = compact ? 0.6 : 1;
+  const nameHeight = h - padding * 2 - gap - qrSize;
+  const compactCss = compact
+    ? `.stacked .name { font-size: 5.5pt; line-height: 1.1; }
+  .stacked .variant { display: none; }
+  .stacked .sku { font-size: 5pt; }
+  .stacked .price { font-size: 8pt; }`
+    : "";
+  return `.label.stacked { padding: ${padding}mm; flex-direction: column; align-items: stretch; gap: ${gap}mm; }
+  .stacked .name { flex: none; height: ${nameHeight}mm; overflow: hidden; }
+  .stacked .body { flex: 1; min-height: 0; display: flex; gap: ${compact ? 1 : 1.5}mm; }
+  .stacked .info { overflow: hidden; }
+  /* Không có mô tả thì SKU + giá vẫn bám đáy, thẳng hàng với cạnh dưới QR */
+  .stacked .info > :last-child { margin-top: auto; }
+  .stacked .variant { margin-top: 0; }
+  ${compactCss}`;
 }
 
 function htmlDocument(title: string, css: string, body: string) {
@@ -136,7 +213,7 @@ export async function buildLabelsHtml(
   const variants = expand(lines);
   const qr = await buildQrSvgs(variants.map((variant) => variant.sku));
   const cells = variants.map((variant) =>
-    labelHtml(variant, qr.get(variant.sku) ?? "", options.showPrice),
+    labelHtml(variant, qr.get(variant.sku) ?? "", options.showPrice, format.layout),
   );
 
   if (!format.sheet) {
@@ -171,7 +248,7 @@ export async function buildLabelPreviewHtml(
   return htmlDocument(
     "Xem trước",
     css,
-    labelHtml(variant, qr.get(variant.sku) ?? "", options.showPrice),
+    labelHtml(variant, qr.get(variant.sku) ?? "", options.showPrice, format.layout),
   );
 }
 

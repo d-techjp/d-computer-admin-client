@@ -17,7 +17,7 @@ export interface ScannedVariant {
   sellable: boolean;
 }
 
-export type LabelFormatId = "roll-62x29" | "a4-24";
+export type LabelFormatId = "roll-50x30" | "roll-35x22" | "roll-62x29" | "a4-24";
 
 export interface LabelLine {
   variant: ScannedVariant;

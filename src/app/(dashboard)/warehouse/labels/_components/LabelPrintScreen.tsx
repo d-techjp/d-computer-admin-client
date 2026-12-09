@@ -14,7 +14,7 @@ import { LabelQueueTable } from "./LabelQueueTable";
 import { useLabelQueue } from "./useLabelQueue";
 
 const DEFAULT_OPTIONS: LabelPrintOptions = {
-  format: "roll-62x29",
+  format: "roll-50x30",
   showPrice: true,
   startAt: 1,
 };
