@@ -40,6 +40,11 @@ interface GeneralFormValues {
   specs: ProductSpec[];
 }
 
+/** Sản phẩm đang hiện ngoài storefront (khớp `VISIBLE_STATUSES` của backend) */
+function isListed(status: Product["status"]) {
+  return status === "active" || status === "out_of_stock";
+}
+
 function toFormValues(product: Product): GeneralFormValues {
   return {
     name: product.name,
@@ -51,7 +56,10 @@ function toFormValues(product: Product): GeneralFormValues {
     isPriceOnRequest: product.isPriceOnRequest,
     restockLeadMinMonths: product.restockLeadMinMonths ?? null,
     restockLeadMaxMonths: product.restockLeadMaxMonths ?? null,
-    active: product.status === "active",
+    // "Cho phép bán" = đang hiện ngoài trang bán. `out_of_stock` cũng là đang bán
+    // (backend tự suy ra khi hết kho, storefront hiện kèm nhãn 在庫切れ) — coi nó là
+    // "Chưa bán" thì admin tưởng sản phẩm đã ẩn trong khi khách vẫn thấy.
+    active: isListed(product.status),
     images: productImagesOf(product).map((url, index) => ({
       id: `${product.id}-img-${index}`,
       name: `Ảnh ${index + 1}`,
@@ -119,9 +127,15 @@ export function GeneralTab({
           name: values.name.trim(),
           shortDescription: values.shortDescription.trim(),
           specifications: toSpecifications(values.specs),
-          // Trạng thái out_of_stock do backend tự suy ra từ tồn kho, ở đây chỉ
-          // bật/tắt giữa đang bán và Chưa bán.
-          status: values.active ? "active" : "draft",
+          // Chỉ gửi khi công tắc thật sự đổi. Gửi lại mỗi lần lưu thì sản phẩm
+          // đang `out_of_stock` sẽ bị ghi đè thành active/draft — trước đây lưu
+          // bất kỳ trường nào của sản phẩm hết hàng là nó bị ẩn khỏi trang bán.
+          status:
+            values.active === isListed(product.status)
+              ? undefined
+              : values.active
+                ? "active"
+                : "draft",
           isFeatured: values.isFeatured,
           warrantyMonths: values.warrantyMonths ?? "null",
           isPriceOnRequest: values.isPriceOnRequest,
@@ -239,6 +253,11 @@ export function GeneralTab({
                 label="Cho phép bán"
                 checkedLabel="Đang bán"
                 uncheckedLabel="Chưa bán"
+                helpText={
+                  product.status === "out_of_stock"
+                    ? "Đang hết hàng: vẫn hiện ngoài trang với nhãn 在庫切れ. Tắt để ẩn hẳn."
+                    : "Tắt thì sản phẩm không hiện ngoài trang bán hàng."
+                }
                 disabled={submitting}
               />
             </div>
