@@ -17,6 +17,15 @@ import { useThemeStore } from "@/store/useThemeStore";
 // không đụng các console.error khác. Guard `window` vì providers.tsx chạy cả
 // ở server lúc SSR — override console.error ở Node sẽ rò rỉ sang mọi request
 // khác trong cùng process, không chỉ ảnh hưởng trình duyệt.
+//
+// Câu thứ hai: rc-select (lõi Select/AutoComplete của antd 5) đọc `element.ref`
+// của ô nhập bên trong, React 19 cảnh báo mỗi lần — trang nào có Select cũng
+// dính, Next dev hiện thành "1 Issue". Bỏ dòng này khi nâng lên antd 6.
+const ANTD_REACT19_NOISE = [
+  "You are registering a cleanup function after unmount",
+  "Accessing element.ref was removed in React 19",
+];
+
 if (
   typeof window !== "undefined" &&
   !(window as { __antdCleanupWarningPatched?: boolean }).__antdCleanupWarningPatched
@@ -24,10 +33,8 @@ if (
   (window as { __antdCleanupWarningPatched?: boolean }).__antdCleanupWarningPatched = true;
   const originalConsoleError = console.error;
   console.error = (...args: unknown[]) => {
-    if (
-      typeof args[0] === "string" &&
-      args[0].includes("You are registering a cleanup function after unmount")
-    ) {
+    const first = args[0];
+    if (typeof first === "string" && ANTD_REACT19_NOISE.some((noise) => first.includes(noise))) {
       return;
     }
     originalConsoleError(...args);
