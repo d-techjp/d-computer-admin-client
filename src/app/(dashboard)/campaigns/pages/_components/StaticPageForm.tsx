@@ -162,6 +162,7 @@ export function StaticPageForm({ pageId }: { pageId?: string }) {
             label="Nội dung"
             required
             minHeight={420}
+            uploadFolder="pages"
             disabled={disabled}
             placeholder="Soạn nội dung trang (tiếng Nhật)..."
             rules={{ required: "Vui lòng nhập nội dung" }}

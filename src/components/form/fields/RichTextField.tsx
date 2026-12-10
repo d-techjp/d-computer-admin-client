@@ -13,6 +13,7 @@ import {
   AlignRight,
   Bold,
   Code,
+  ImageUp,
   Heading2,
   Heading3,
   ImagePlus,
@@ -31,10 +32,12 @@ import {
 import type { FieldValues } from "react-hook-form";
 import { useController } from "react-hook-form";
 
+import type { UploadFolder } from "@/lib/api/uploads";
 import { cn } from "@/lib/utils";
 
 import { FormItemLayout } from "../FormItemLayout";
 import type { BaseFieldProps } from "./types";
+import { useRichTextImageUpload } from "./useRichTextImageUpload";
 
 interface ToolbarButtonProps {
   icon: React.ReactNode;
@@ -73,8 +76,9 @@ function ToolbarButton({
   );
 }
 
-function Toolbar({ editor }: { editor: Editor }) {
+function Toolbar({ editor, uploadFolder }: { editor: Editor; uploadFolder?: UploadFolder }) {
   const { modal } = App.useApp();
+  const imageUpload = useRichTextImageUpload(editor, uploadFolder);
 
   const setLink = useCallback(() => {
     let url = editor.getAttributes("link").href ?? "";
@@ -243,9 +247,18 @@ function Toolbar({ editor }: { editor: Editor }) {
       />
       <ToolbarButton
         icon={<ImagePlus size={16} />}
-        title="Chèn ảnh"
+        title="Chèn ảnh từ đường dẫn"
         onClick={addImage}
       />
+      {imageUpload.enabled && (
+        <ToolbarButton
+          icon={<ImageUp size={16} />}
+          title={imageUpload.uploading ? "Đang tải ảnh lên..." : "Tải ảnh từ máy"}
+          disabled={imageUpload.uploading}
+          onClick={imageUpload.openPicker}
+        />
+      )}
+      {imageUpload.fileInput}
       <ToolbarButton
         icon={<Minus size={16} />}
         title="Đường kẻ ngang"
@@ -258,6 +271,8 @@ function Toolbar({ editor }: { editor: Editor }) {
 interface RichTextFieldProps<T extends FieldValues> extends BaseFieldProps<T> {
   placeholder?: string;
   minHeight?: number;
+  /** Có giá trị thì hiện nút tải ảnh từ máy lên R2, vào đúng thư mục này */
+  uploadFolder?: UploadFolder;
 }
 
 /**
@@ -278,6 +293,7 @@ export function RichTextField<T extends FieldValues>({
   className,
   placeholder = "Nhập nội dung...",
   minHeight = 320,
+  uploadFolder,
 }: RichTextFieldProps<T>) {
   const { field, fieldState } = useController({ name, control, rules });
 
@@ -340,7 +356,7 @@ export function RichTextField<T extends FieldValues>({
           fieldState.error && "border-danger",
         )}
       >
-        {editor && <Toolbar editor={editor} />}
+        {editor && <Toolbar editor={editor} uploadFolder={uploadFolder} />}
         <EditorContent
           editor={editor}
           className="tiptap-content"
