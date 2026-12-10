@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, Button, Card, InputNumber, Segmented, Switch } from "antd";
+import { Alert, Button, Card, InputNumber, Select, Switch } from "antd";
 import { Printer } from "lucide-react";
 
 import { FormItemLayout } from "@/components/form/FormItemLayout";
@@ -11,18 +11,11 @@ import {
   MAX_LABELS_PER_PRINT,
 } from "@/lib/labels/labelFormats";
 import { formatNumber } from "@/lib/utils";
-import type {
-  LabelFormatId,
-  LabelPrintOptions,
-  ScannedVariant,
-} from "@/types/label";
-
-import { LabelPreview } from "./LabelPreview";
+import type { LabelFormatId, LabelPrintOptions } from "@/types/label";
 
 interface LabelPrintPanelProps {
   options: LabelPrintOptions;
   onOptionsChange: (patch: Partial<LabelPrintOptions>) => void;
-  previewVariant?: ScannedVariant;
   totalLabels: number;
   printing: boolean;
   onPrint: () => void;
@@ -31,7 +24,6 @@ interface LabelPrintPanelProps {
 export function LabelPrintPanel({
   options,
   onOptionsChange,
-  previewVariant,
   totalLabels,
   printing,
   onPrint,
@@ -41,14 +33,17 @@ export function LabelPrintPanel({
   const sheets = format.sheet
     ? Math.ceil((totalLabels + options.startAt - 1) / perSheet)
     : 0;
+  // Cuộn nhiều tem/hàng cũng dùng lưới ô như A4, nhưng đơn vị là "hàng" chứ không phải tờ
+  const isRollRows = Boolean(format.sheet?.page);
   const tooMany = totalLabels > MAX_LABELS_PER_PRINT;
 
   return (
     <Card title="Cài đặt in" className="h-fit">
       <div className="flex flex-col gap-4">
         <FormItemLayout label="Khổ tem">
-          <Segmented<LabelFormatId>
-            block
+          {/* Select thay Segmented: 4 khổ trong cột 360px làm tên khổ bị cắt "…" */}
+          <Select<LabelFormatId>
+            className="w-full"
             options={LABEL_FORMAT_OPTIONS}
             value={options.format}
             onChange={(value) => onOptionsChange({ format: value })}
@@ -58,7 +53,11 @@ export function LabelPrintPanel({
         {format.sheet && (
           <FormItemLayout
             label="Bắt đầu từ ô số"
-            helpText="Tờ đã dùng dở thì bỏ qua các ô đã bóc"
+            helpText={
+              isRollRows
+                ? "Tem bên trái của hàng đầu đã bóc thì chọn 2"
+                : "Tờ đã dùng dở thì bỏ qua các ô đã bóc"
+            }
           >
             <InputNumber
               min={1}
@@ -79,16 +78,16 @@ export function LabelPrintPanel({
           />
         </div>
 
-        <Alert type="info" showIcon message={format.hint} />
-
-        {previewVariant && (
-          <div className="flex flex-col gap-2">
-            <span className="text-muted text-sm">
-              Xem trước (phóng to, chữ tự co để in đủ tên)
+        {/* Chữ nhỏ thay cho hai khung Alert: đỡ đẩy danh sách tem xuống dưới màn hình */}
+        <div className="text-muted flex flex-col gap-1 text-xs">
+          <span>{format.hint}</span>
+          {isRollRows && (
+            <span>
+              Tem xếp theo thứ tự trong danh sách, {format.sheet?.columns} tem
+              một hàng: 2 sản phẩm × 1 tem thì 2 mã QR nằm chung một hàng.
             </span>
-            <LabelPreview variant={previewVariant} options={options} />
-          </div>
-        )}
+          )}
+        </div>
 
         {tooMany && (
           <Alert
@@ -107,7 +106,8 @@ export function LabelPrintPanel({
           onClick={onPrint}
         >
           In {formatNumber(totalLabels)} tem
-          {sheets > 0 && ` (${formatNumber(sheets)} tờ A4)`}
+          {sheets > 0 &&
+            ` (${formatNumber(sheets)} ${isRollRows ? "hàng" : "tờ A4"})`}
         </Button>
       </div>
     </Card>

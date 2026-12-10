@@ -23,14 +23,40 @@ export interface LabelFormat {
   layout?: "side" | "stacked";
   /** Tem nhỏ cho linh kiện: lề hẹp, chữ nhỏ, bỏ dòng mô tả */
   compact?: boolean;
-  sheet?: { columns: number; rows: number; paddingTop: number; paddingLeft: number };
+  sheet?: LabelSheet;
 }
+
+/**
+ * Nhiều tem trên một trang in: tờ A4 chia ô, hoặc cuộn nhiều tem một hàng
+ * (mỗi hàng là một trang, `page` = bề ngang lớp đế × chiều cao tem).
+ */
+export interface LabelSheet {
+  columns: number;
+  rows: number;
+  paddingTop: number;
+  paddingLeft: number;
+  /** Khe hở giữa hai cột tem */
+  columnGap?: number;
+  /** Bỏ trống = tờ A4 */
+  page?: { width: number; height: number };
+}
+
+/**
+ * Cuộn 35×22 hai tem một hàng. Trên cuộn thật hai tem nằm SÁT mép nhau (không có
+ * khe giữa), phần đế thừa dồn hết ra hai cạnh ngoài. Bề ngang đế giữ 75mm như khổ
+ * giấy đã cài trong hộp thoại in → lề mỗi bên (75 − 70) / 2 = 2.5mm.
+ * In còn lệch ngang thì đo bề ngang đế và sửa `SIDE_MARGIN` ở đây.
+ */
+const ROLL_35X22_SIDE_MARGIN = 2.5;
+const ROLL_35X22_COLUMN_GAP = 0;
+const ROLL_35X22_PAGE_WIDTH =
+  ROLL_35X22_SIDE_MARGIN * 2 + 35 * 2 + ROLL_35X22_COLUMN_GAP;
 
 export const LABEL_FORMATS: Record<LabelFormatId, LabelFormat> = {
   "roll-50x30": {
     id: "roll-50x30",
     label: "50×30",
-    hint: "Xprinter XP-365B, decal nhiệt 1 tem/hàng. Hộp thoại in: khổ giấy 50mm × 30mm, lề Không có, tỉ lệ 100%.",
+    hint: "Xprinter XP-428, decal nhiệt 1 tem/hàng. Hộp thoại in: khổ giấy 50mm × 30mm, lề Không có, tỉ lệ 100%.",
     labelWidth: 50,
     labelHeight: 30,
     // Tem hẹp: tên chạy hết bề ngang ở 1/3 trên, QR ~2/3 chiều cao ở góc dưới trái.
@@ -40,14 +66,22 @@ export const LABEL_FORMATS: Record<LabelFormatId, LabelFormat> = {
   },
   "roll-35x22": {
     id: "roll-35x22",
-    label: "35×22",
-    hint: "Tem nhỏ cho linh kiện (RAM, SSD…). Decal nhiệt 1 tem/hàng. Hộp thoại in: khổ giấy 35mm × 22mm, lề Không có, tỉ lệ 100%.",
+    label: "35×22 ×2",
+    hint: `Tem nhỏ cho linh kiện (RAM, SSD…). Cuộn 2 tem/hàng, mỗi lần in cả hàng. Hộp thoại in: khổ giấy ${ROLL_35X22_PAGE_WIDTH}mm × 22mm, lề Không có, tỉ lệ 100%.`,
     labelWidth: 35,
     labelHeight: 22,
     // QR 12mm: SKU ngắn (~12 ký tự) cho module ~0.55mm, máy quét 2D vẫn đọc ở cự ly gần
     qrSize: 12,
     layout: "stacked",
     compact: true,
+    sheet: {
+      columns: 2,
+      rows: 1,
+      paddingTop: 0,
+      paddingLeft: ROLL_35X22_SIDE_MARGIN,
+      columnGap: ROLL_35X22_COLUMN_GAP,
+      page: { width: ROLL_35X22_PAGE_WIDTH, height: 22 },
+    },
   },
   "roll-62x29": {
     id: "roll-62x29",
@@ -68,10 +102,12 @@ export const LABEL_FORMATS: Record<LabelFormatId, LabelFormat> = {
   },
 };
 
-export const LABEL_FORMAT_OPTIONS = Object.values(LABEL_FORMATS).map((format) => ({
-  value: format.id,
-  label: format.label,
-}));
+export const LABEL_FORMAT_OPTIONS = Object.values(LABEL_FORMATS).map(
+  (format) => ({
+    value: format.id,
+    label: format.label,
+  }),
+);
 
 /** Chặn lỡ tay gõ 5000 tem làm treo trình duyệt khi dựng trang in */
 export const MAX_LABELS_PER_PRINT = 500;

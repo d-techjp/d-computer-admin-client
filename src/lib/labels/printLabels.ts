@@ -141,10 +141,11 @@ function labelHtml(
 
 function styles(format: LabelFormat) {
   const { labelWidth: w, labelHeight: h, qrSize, sheet } = format;
+  const sheetPage = sheet?.page ?? { width: 210, height: 297 };
   const page = sheet
-    ? `@page { size: A4; margin: 0; }
-  .sheet { width: 210mm; height: 297mm; padding: ${sheet.paddingTop}mm 0 0 ${sheet.paddingLeft}mm;
-    display: grid; grid-template-columns: repeat(${sheet.columns}, ${w}mm);
+    ? `@page { size: ${sheetPage.width}mm ${sheetPage.height}mm; margin: 0; }
+  .sheet { width: ${sheetPage.width}mm; height: ${sheetPage.height}mm; padding: ${sheet.paddingTop}mm 0 0 ${sheet.paddingLeft}mm;
+    display: grid; grid-template-columns: repeat(${sheet.columns}, ${w}mm); column-gap: ${sheet.columnGap ?? 0}mm;
     grid-auto-rows: ${h}mm; break-after: page; overflow: hidden; }`
     : `@page { size: ${w}mm ${h}mm; margin: 0; }
   .label { break-after: page; }`;
@@ -213,7 +214,12 @@ export async function buildLabelsHtml(
   const variants = expand(lines);
   const qr = await buildQrSvgs(variants.map((variant) => variant.sku));
   const cells = variants.map((variant) =>
-    labelHtml(variant, qr.get(variant.sku) ?? "", options.showPrice, format.layout),
+    labelHtml(
+      variant,
+      qr.get(variant.sku) ?? "",
+      options.showPrice,
+      format.layout,
+    ),
   );
 
   if (!format.sheet) {
@@ -248,7 +254,12 @@ export async function buildLabelPreviewHtml(
   return htmlDocument(
     "Xem trước",
     css,
-    labelHtml(variant, qr.get(variant.sku) ?? "", options.showPrice, format.layout),
+    labelHtml(
+      variant,
+      qr.get(variant.sku) ?? "",
+      options.showPrice,
+      format.layout,
+    ),
   );
 }
 

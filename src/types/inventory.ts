@@ -109,6 +109,10 @@ export interface InventoryStockItem {
   totalSold: number;
   /** `false` cho dịch vụ / hàng đặt trước — bán được kể cả khi hết tồn */
   trackInventory: boolean;
+  /** Giá bán đã gồm thuế; `undefined` khi backend bản cũ chưa trả field này */
+  price?: number;
+  /** Biến thể bật bán VÀ sản phẩm cha đang `active` */
+  sellable: boolean;
   updatedAt?: string;
 }
 

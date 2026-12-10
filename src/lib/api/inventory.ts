@@ -68,6 +68,8 @@ export function toInventoryStockItem(value: unknown): InventoryStockItem {
     totalIn: asNumber(record.totalIn ?? record.totalImported),
     totalSold: asNumber(record.totalSold ?? record.totalOut ?? record.soldCount),
     trackInventory: asBoolean(record.trackInventory ?? variant.trackInventory, true),
+    price: asOptionalNumber(record.price ?? variant.price),
+    sellable: asBoolean(record.sellable, true),
     updatedAt: asOptionalString(record.updatedAt ?? record.updated_at),
   };
 }
@@ -111,6 +113,8 @@ export function toInventoryTransaction(value: unknown): InventoryTransaction {
 export interface ListInventoryStockParams extends ApiListParams {
   minStock?: number;
   maxStock?: number;
+  /** Backend tự tính cả các danh mục con */
+  categoryId?: string;
 }
 
 export function listInventoryStock(params: ListInventoryStockParams) {
@@ -118,6 +122,7 @@ export function listInventoryStock(params: ListInventoryStockParams) {
     ...toListQuery(params),
     minStock: params.minStock,
     maxStock: params.maxStock,
+    categoryId: params.categoryId,
   };
 
   return apiFetch<unknown>("/inventory/stock", { query }).then((payload) =>

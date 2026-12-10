@@ -1,41 +1,28 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { App, Button, Card, Input, type InputRef, Space } from "antd";
-import { ScanLine, Search } from "lucide-react";
+import { useState } from "react";
+import { App } from "antd";
 
 import { PageHeader } from "@/components/common/PageHeader";
 import routes from "@/config/routes";
 import { printLabels } from "@/lib/labels/printLabels";
-import type { LabelPrintOptions } from "@/types/label";
 
 import { LabelPrintPanel } from "./LabelPrintPanel";
-import { LabelQueueTable } from "./LabelQueueTable";
+import { LabelProductPicker } from "./LabelProductPicker";
+import { LabelQueueList } from "./LabelQueueList";
+import { useLabelPrintOptions } from "./useLabelPrintOptions";
 import { useLabelQueue } from "./useLabelQueue";
 
-const DEFAULT_OPTIONS: LabelPrintOptions = {
-  format: "roll-50x30",
-  showPrice: true,
-  startAt: 1,
-};
-
 /**
- * In tem QR theo SKU. Ô nhập nhận cả máy quét USB (máy "gõ" mã rồi Enter) lẫn gõ
- * tay; QR trên tem chứa đúng SKU nên quét lại tem cũ cũng thêm được để in bù.
+ * In tem QR theo SKU. Trái: tìm / quét / lọc danh mục để thêm hàng; phải: cài đặt
+ * in + danh sách tem xem trước. QR trên tem chứa đúng SKU nên quét lại tem cũ cũng
+ * thêm được để in bù.
  */
 export function LabelPrintScreen() {
   const { message } = App.useApp();
   const queue = useLabelQueue();
-  const [code, setCode] = useState("");
-  const [options, setOptions] = useState(DEFAULT_OPTIONS);
+  const [options, updateOptions] = useLabelPrintOptions();
   const [printing, setPrinting] = useState(false);
-  const inputRef = useRef<InputRef>(null);
-
-  const submitCode = async () => {
-    if (await queue.addByCode(code)) setCode("");
-    // Giữ focus ở ô quét để quét liên tục món tiếp theo
-    inputRef.current?.focus();
-  };
 
   const onPrint = async () => {
     setPrinting(true);
@@ -61,58 +48,37 @@ export function LabelPrintScreen() {
         ]}
       />
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
-        <Card
-          title="Danh sách tem"
-          extra={
-            queue.lines.length > 0 && (
-              <Button type="text" onClick={queue.clear}>
-                Xoá hết
-              </Button>
-            )
-          }
-        >
-          <div className="flex flex-col gap-4">
-            <Space.Compact size="large" className="w-full">
-              <Input
-                ref={inputRef}
-                autoFocus
-                allowClear
-                prefix={<ScanLine size={18} className="text-muted" />}
-                placeholder="Quét mã hoặc gõ SKU rồi nhấn Enter / Tìm"
-                value={code}
-                disabled={queue.adding}
-                onChange={(event) => setCode(event.target.value)}
-                onPressEnter={() => void submitCode()}
-              />
-              <Button
-                type="primary"
-                icon={<Search size={18} />}
-                loading={queue.adding}
-                disabled={!code.trim()}
-                onClick={() => void submitCode()}
-              >
-                Tìm
-              </Button>
-            </Space.Compact>
-            <LabelQueueTable
-              lines={queue.lines}
-              onCopiesChange={queue.setCopies}
-              onRemove={queue.remove}
-            />
-          </div>
-        </Card>
+      <div className="grid items-start gap-4 xl:grid-cols-[1fr_380px]">
+        <div className="min-w-0">
+          <LabelProductPicker
+            lines={queue.lines}
+            adding={queue.adding}
+            onAddByCode={(code) => queue.addByCode(code, { quiet: true })}
+            onAddItems={queue.addStockItems}
+            onCopiesChange={queue.setCopies}
+            onRemove={queue.remove}
+          />
+        </div>
 
-        <LabelPrintPanel
-          options={options}
-          onOptionsChange={(patch) =>
-            setOptions((prev) => ({ ...prev, ...patch }))
-          }
-          previewVariant={queue.lines[0]?.variant}
-          totalLabels={queue.totalLabels}
-          printing={printing}
-          onPrint={() => void onPrint()}
-        />
+        {/* Cột phải: cài đặt in + danh sách tem dạng xem trước */}
+        <div className="flex flex-col gap-4">
+          <LabelPrintPanel
+            options={options}
+            onOptionsChange={updateOptions}
+            totalLabels={queue.totalLabels}
+            printing={printing}
+            onPrint={() => void onPrint()}
+          />
+          <LabelQueueList
+            lines={queue.lines}
+            options={options}
+            totalLabels={queue.totalLabels}
+            onCopiesChange={queue.setCopies}
+            onRemove={queue.remove}
+            onClear={queue.clear}
+            onCopiesPreset={queue.applyCopiesPreset}
+          />
+        </div>
       </div>
     </div>
   );

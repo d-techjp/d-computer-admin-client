@@ -98,6 +98,14 @@ export interface Category {
   createdAt: string;
 }
 
+/** Một nút của `GET /categories/tree` — chỉ giữ phần dropdown lọc cần */
+export interface CategoryTreeNode {
+  id: string;
+  name: string;
+  isActive: boolean;
+  children: CategoryTreeNode[];
+}
+
 export interface Brand {
   id: string;
   name: string;

@@ -4,7 +4,7 @@
  * phẩm dưới dạng dropdown.
  */
 import type { SelectOption } from "@/types/common";
-import type { Brand, Category } from "@/types/product";
+import type { Brand, Category, CategoryTreeNode } from "@/types/product";
 
 import { apiFetch } from "./client";
 import { compactPayload, parseListResponse, toListQuery, type ApiListParams } from "./pagination";
@@ -83,6 +83,27 @@ export function listCategories(
       page: params.page,
       pageSize: params.limit,
     }),
+  );
+}
+
+function toCategoryTreeNode(value: unknown): CategoryTreeNode {
+  const record = asRecord(value);
+
+  return {
+    id: asString(record.id),
+    name: asString(record.name),
+    isActive: asBoolean(record.isActive, true),
+    children: Array.isArray(record.children) ? record.children.map(toCategoryTreeNode) : [],
+  };
+}
+
+/**
+ * Cây danh mục nhiều cấp, gồm cả nhánh đang tắt (hàng trong kho vẫn có thể thuộc
+ * danh mục đã ẩn khỏi storefront). Backend cho cả quyền `inventory.manage` đọc.
+ */
+export function getCategoryTree() {
+  return apiFetch<unknown>("/categories/tree").then((payload) =>
+    Array.isArray(payload) ? payload.map(toCategoryTreeNode) : [],
   );
 }
 
