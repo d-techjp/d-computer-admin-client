@@ -91,7 +91,10 @@ export function CategoryTreeSelect({
       className={cn("w-full", className)}
       placeholder="Tất cả danh mục"
       treeData={treeData}
-      value={checked}
+      // Cây chưa tải xong mà đã truyền id (form sửa, URL có sẵn bộ lọc) thì antd cảnh báo
+      // "Tree missing follow keys" — đợi có cây mới đưa giá trị vào
+      value={categories.length > 0 ? checked : []}
+      loading={categories.length === 0}
       onChange={handleChange}
       showCheckedStrategy={TreeSelect.SHOW_PARENT}
       treeDefaultExpandedKeys={[ALL_KEY]}

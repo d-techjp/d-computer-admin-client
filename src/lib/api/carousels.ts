@@ -12,9 +12,12 @@ import {
   type CarouselFilter,
   type CarouselSortBy,
 } from "@/types/carousel";
-import type { ProductType } from "@/types/product";
+import type { ProductCondition, ProductType } from "@/types/product";
 
-import { carouselFilterFromQuery, carouselFilterToQuery } from "../carouselFilter";
+import {
+  carouselFilterFromQuery,
+  carouselFilterToQuery,
+} from "../carouselFilter";
 import { apiFetch } from "./client";
 import {
   compactPayload,
@@ -32,10 +35,12 @@ import {
   asOptionalString,
   asRecord,
   asString,
+  asStringArray,
 } from "./parse";
 import { toProduct } from "./products";
 
 const PRODUCT_TYPES: readonly ProductType[] = ["standard", "bundle", "service"];
+const PRODUCT_CONDITIONS: readonly ProductCondition[] = ["new", "used"];
 
 export interface CarouselPayload {
   name?: string;
@@ -51,25 +56,34 @@ export interface CarouselPayload {
 
 export interface CarouselFilterFieldSchema {
   key: keyof CarouselFilter | string;
-  type: "string" | "number" | "boolean" | "uuid" | "enum";
+  type: "string" | "number" | "boolean" | "uuid" | "uuid[]" | "enum";
   label: string;
   description?: string;
   options?: { value: string; label: string }[];
   source?: "categories" | "brands";
 }
 
+function optionalIds(value: unknown) {
+  const ids = asStringArray(value).filter(Boolean);
+  return ids.length > 0 ? ids : undefined;
+}
+
 function toFilter(value: unknown, fallbackQuery: string): CarouselFilter {
   // Backend là nguồn sự thật cho `filterQuery`; `filter` chỉ là dạng structured
   // của cùng dữ liệu đó. Thiếu `filter` thì dựng lại từ query string.
-  if (!value || typeof value !== "object") return carouselFilterFromQuery(fallbackQuery);
+  if (!value || typeof value !== "object")
+    return carouselFilterFromQuery(fallbackQuery);
 
   const record = asRecord(value);
   return {
     search: asOptionalString(record.search),
+    // Mảng rỗng → undefined, để form còn rơi về `categoryId` của carousel dạng cũ
+    categoryIds: optionalIds(record.categoryIds),
     categoryId: asOptionalString(record.categoryId),
     includeSubCategories: asBoolean(record.includeSubCategories) || undefined,
     brandId: asOptionalString(record.brandId),
     productType: asOptionalEnum(record.productType, PRODUCT_TYPES),
+    condition: asOptionalEnum(record.condition, PRODUCT_CONDITIONS),
     minPrice: asOptionalNumber(record.minPrice),
     maxPrice: asOptionalNumber(record.maxPrice),
     inStock: asBoolean(record.inStock) || undefined,
@@ -94,10 +108,16 @@ export function toCarousel(value: unknown): Carousel {
     filters,
     // Backend cũ/chưa sinh `filterQuery` thì tự dựng lại để UI vẫn có link
     filterQuery: filterQuery || carouselFilterToQuery(filters),
-    itemLimit: asNumber(record.itemLimit ?? record.limit, CAROUSEL_DEFAULT_LIMIT),
+    itemLimit: asNumber(
+      record.itemLimit ?? record.limit,
+      CAROUSEL_DEFAULT_LIMIT,
+    ),
     sortOrder: asNumber(record.sortOrder ?? record.position),
     isActive: asBoolean(record.isActive, true),
-    productCount: record.productCount === null ? null : asOptionalNumber(record.productCount),
+    productCount:
+      record.productCount === null
+        ? null
+        : asOptionalNumber(record.productCount),
     deletedAt: asOptionalString(record.deletedAt ?? record.deleted_at),
     createdAt: asIsoDate(record.createdAt ?? record.created_at),
     updatedAt: asIsoDate(record.updatedAt ?? record.updated_at),
@@ -117,7 +137,10 @@ export function listCarousels(params: ListCarouselsParams) {
       withProductCount: params.withProductCount,
     },
   }).then((payload) =>
-    parseListResponse(payload, toCarousel, { page: params.page, pageSize: params.limit }),
+    parseListResponse(payload, toCarousel, {
+      page: params.page,
+      pageSize: params.limit,
+    }),
   );
 }
 
@@ -125,7 +148,9 @@ export function fetchCarousel(id: string) {
   return apiFetch<unknown>(`/carousels/${id}`).then(toCarousel);
 }
 
-export function createCarousel(payload: Required<Pick<CarouselPayload, "name">> & CarouselPayload) {
+export function createCarousel(
+  payload: Required<Pick<CarouselPayload, "name">> & CarouselPayload,
+) {
   return apiFetch<unknown>("/carousels", {
     method: "POST",
     body: compactPayload(payload),
@@ -143,7 +168,10 @@ export function deleteCarousel(id: string) {
   return apiFetch<void>(`/carousels/${id}`, { method: "DELETE" });
 }
 
-export function previewCarouselFilter(filters: CarouselFilter, params = { page: 1, limit: 12 }) {
+export function previewCarouselFilter(
+  filters: CarouselFilter,
+  params = { page: 1, limit: 12 },
+) {
   return apiFetch<unknown>("/carousels/preview", {
     method: "POST",
     body: { filters: compactPayload(filters), ...params },
@@ -178,7 +206,10 @@ export function fetchCarouselFilterSchema() {
             label: asString(optionRecord.label),
           };
         }),
-        source: asOptionalEnum(record.source, ["categories", "brands"] as const),
+        source: asOptionalEnum(record.source, [
+          "categories",
+          "brands",
+        ] as const),
       };
     }),
   );

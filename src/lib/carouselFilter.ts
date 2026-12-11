@@ -16,17 +16,20 @@ import {
   type CarouselSortBy,
   type CarouselSortOrder,
 } from "@/types/carousel";
-import type { ProductType } from "@/types/product";
+import type { ProductCondition, ProductType } from "@/types/product";
 
 const PRODUCT_TYPES: readonly ProductType[] = ["standard", "bundle", "service"];
+const PRODUCT_CONDITIONS: readonly ProductCondition[] = ["new", "used"];
 
 /** Thứ tự key trong query string — cố định để chuỗi sinh ra luôn giống nhau */
 const FILTER_KEYS = [
   "search",
+  "categoryIds",
   "categoryId",
   "includeSubCategories",
   "brandId",
   "productType",
+  "condition",
   "minPrice",
   "maxPrice",
   "inStock",
@@ -36,7 +39,13 @@ const FILTER_KEYS = [
 ] as const satisfies readonly (keyof CarouselFilter)[];
 
 function isEmpty(value: unknown) {
-  return value === undefined || value === null || value === "" || value === false;
+  return (
+    value === undefined ||
+    value === null ||
+    value === "" ||
+    value === false ||
+    (Array.isArray(value) && value.length === 0)
+  );
 }
 
 /**
@@ -49,7 +58,8 @@ export function carouselFilterToQuery(filter: CarouselFilter): string {
   for (const key of FILTER_KEYS) {
     const value = filter[key];
     if (isEmpty(value)) continue;
-    search.set(key, String(value));
+    // Mảng ghép bằng dấu phẩy, khớp `buildFilterQuery` của backend
+    search.set(key, Array.isArray(value) ? value.join(",") : String(value));
   }
 
   return search.toString();
@@ -74,14 +84,19 @@ export function carouselFilterFromQuery(query: string): CarouselFilter {
   const sortBy = params.get("sortBy");
   const sortOrder = params.get("sortOrder");
   const productType = params.get("productType");
+  const condition = params.get("condition");
 
   return {
     search: params.get("search") || undefined,
+    categoryIds: params.get("categoryIds")?.split(",").filter(Boolean) || undefined,
     categoryId: params.get("categoryId") || undefined,
     includeSubCategories: optionalBoolean(params.get("includeSubCategories")),
     brandId: params.get("brandId") || undefined,
     productType: PRODUCT_TYPES.includes(productType as ProductType)
       ? (productType as ProductType)
+      : undefined,
+    condition: PRODUCT_CONDITIONS.includes(condition as ProductCondition)
+      ? (condition as ProductCondition)
       : undefined,
     minPrice: optionalNumber(params.get("minPrice")),
     maxPrice: optionalNumber(params.get("maxPrice")),

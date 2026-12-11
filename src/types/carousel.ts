@@ -6,7 +6,7 @@
  *
  * Bám theo contract `openapi/carousels.contract.yaml` (tag `Admin - Carousels`).
  */
-import type { ProductType } from "./product";
+import type { ProductCondition, ProductType } from "./product";
 
 /**
  * Bộ lọc sản phẩm của carousel. Tên field trùng **đúng** query param của
@@ -18,11 +18,19 @@ import type { ProductType } from "./product";
  */
 export interface CarouselFilter {
   search?: string;
+  /**
+   * Danh mục tick ở `CategoryTreeSelect` (mảng phẳng, đã gồm con cháu). Backend còn
+   * tự mở rộng ra cả nhánh lúc truy vấn, nên danh mục con tạo sau vẫn được tính.
+   */
+  categoryIds?: string[];
+  /** Dạng cũ — chỉ còn đọc từ carousel lưu trước khi có `categoryIds` */
   categoryId?: string;
-  /** Lấy cả sản phẩm thuộc danh mục con của `categoryId` */
+  /** Dạng cũ: lấy cả sản phẩm thuộc danh mục con của `categoryId` */
   includeSubCategories?: boolean;
   brandId?: string;
   productType?: ProductType;
+  /** Hàng mới / hàng cũ (中古); bỏ trống = cả hai */
+  condition?: ProductCondition;
   minPrice?: number;
   maxPrice?: number;
   inStock?: boolean;

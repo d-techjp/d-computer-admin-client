@@ -20,6 +20,6 @@ higher than the storefront's.
 
 - Functions and sub-components: target ≤ 50 lines.
 - Files already over the cap: `pos/page.tsx` (1562), `ProductCreateForm.tsx` (962), `VariantsTab.tsx`
-  (829), `products/page.tsx` (680), `BundleTab.tsx`, `CarouselFormModal.tsx`. Do not add new logic to
+  (829), `products/page.tsx` (680), `BundleTab.tsx`. Do not add new logic to
   them; write new parts as separate components or hooks and import them. Refactor the whole file only
   when asked.

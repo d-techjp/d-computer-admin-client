@@ -32,7 +32,7 @@ import {
   type Carousel,
 } from "@/types/carousel";
 import type { SelectOption } from "@/types/common";
-import { PRODUCT_TYPE_LABEL } from "@/types/product";
+import { PRODUCT_CONDITION_LABEL, PRODUCT_TYPE_LABEL } from "@/types/product";
 
 import { CarouselFormModal } from "./_components/CarouselFormModal";
 
@@ -72,15 +72,23 @@ function filterSummary(
   const { filters } = carousel;
   const chips: string[] = [];
 
-  const category = labelOf(categoryOptions, filters.categoryId);
-  if (category) {
-    chips.push(filters.includeSubCategories ? `${category} (+ danh mục con)` : category);
+  if (filters.categoryIds?.length) {
+    // Mảng phẳng: nút cha đứng trước con cháu của nó, nên lấy nhãn đầu làm đại diện
+    const [first, ...rest] = filters.categoryIds;
+    const label = labelOf(categoryOptions, first);
+    chips.push(rest.length ? `${label} (+${formatNumber(rest.length)} danh mục)` : (label ?? first));
+  } else {
+    const category = labelOf(categoryOptions, filters.categoryId);
+    if (category) {
+      chips.push(filters.includeSubCategories ? `${category} (+ danh mục con)` : category);
+    }
   }
 
   const brand = labelOf(brandOptions, filters.brandId);
   if (brand) chips.push(brand);
 
   if (filters.productType) chips.push(PRODUCT_TYPE_LABEL[filters.productType]);
+  if (filters.condition) chips.push(PRODUCT_CONDITION_LABEL[filters.condition]);
   if (filters.search) chips.push(`Từ khoá: ${filters.search}`);
   if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
     chips.push(
@@ -457,7 +465,6 @@ export default function CarouselsPage() {
       <CarouselFormModal
         open={modalOpen}
         carousel={editing}
-        categoryOptions={categoryOptions}
         brandOptions={brandOptions}
         onClose={() => setModalOpen(false)}
         onSaved={() => void loadRows()}
