@@ -22,6 +22,36 @@ export type PaymentMethod =
 /** `in_store`: nhân viên lên đơn tại quầy (màn POS) — không giao hàng, trả tiền xong là hoàn tất. */
 export type OrderChannel = "online" | "in_store";
 
+/**
+ * Khách đến từ đâu (DT-7) — chỉ để thống kê. `website` do backend tự gán cho đơn
+ * khách tự đặt; đơn nhân viên lên chỉ chọn được `STAFF_ORDER_SOURCES`.
+ */
+export type OrderSource = "website" | "store" | "facebook" | "tiktok" | "other";
+
+/** Thứ tự cố định — dùng cho select, bộ lọc và màu chart */
+export const ORDER_SOURCES: readonly OrderSource[] = [
+  "website",
+  "store",
+  "facebook",
+  "tiktok",
+  "other",
+];
+
+export const STAFF_ORDER_SOURCES: readonly OrderSource[] = [
+  "store",
+  "facebook",
+  "tiktok",
+  "other",
+];
+
+export const ORDER_SOURCE_LABEL: Record<OrderSource, string> = {
+  website: "Website",
+  store: "Tại cửa hàng",
+  facebook: "Facebook",
+  tiktok: "TikTok",
+  other: "Khác",
+};
+
 export interface OrderItem {
   id: string;
   /** Dòng thành phần của combo (giá 0) — trỏ về dòng cha */
@@ -66,6 +96,7 @@ export interface Order {
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
   channel: OrderChannel;
+  source: OrderSource;
   note?: string;
   /** Thời điểm Stripe xác nhận đã nhận tiền (chỉ đơn thanh toán online). */
   paidAt?: string;

@@ -16,7 +16,7 @@ import {
   type PosPaymentMethod,
   type PosReaders,
 } from "@/lib/api/pos";
-import type { Order } from "@/types/order";
+import type { Order, OrderSource } from "@/types/order";
 import { formatCurrency } from "@/lib/utils";
 
 import { errorMessage } from "./posTypes";
@@ -59,6 +59,8 @@ export function usePosCheckout({
   const [readerId, setReaderId] = useState<string>();
   /** Nhân viên bán; `undefined` = người đang đăng nhập. Giữ qua các đơn trong phiên */
   const [salesStaffId, setSalesStaffId] = useState<string>();
+  /** Nguồn đơn — mỗi khách một nguồn, nên về lại "Tại cửa hàng" sau mỗi đơn đã thu tiền */
+  const [source, setSource] = useState<OrderSource>("store");
   const [payment, setPayment] = useState<PosPayment>();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -110,6 +112,7 @@ export function usePosCheckout({
       ...buildOrder(),
       paymentMethod: manual,
       salesStaffId,
+      source,
     });
     setSuccessCash(manual === "cash" ? (cashReceived ?? undefined) : undefined);
     setSuccessNote(
@@ -129,6 +132,7 @@ export function usePosCheckout({
       ...buildOrder(),
       paymentMethod: "stripe_terminal",
       salesStaffId,
+      source,
     });
     // Hiện bảng thanh toán ngay cả khi đẩy xuống máy lỗi — đơn đã tạo, cho thu lại / huỷ
     setPayment(toPayment(order));
@@ -168,7 +172,10 @@ export function usePosCheckout({
 
   const close = () => {
     stopPolling();
-    if (payment?.paymentStatus === "paid") onPaid();
+    if (payment?.paymentStatus === "paid") {
+      onPaid();
+      setSource("store");
+    }
     setOpen(false);
     setPayment(undefined);
     setError(undefined);
@@ -199,6 +206,8 @@ export function usePosCheckout({
     setReaderId,
     salesStaffId,
     setSalesStaffId,
+    source,
+    setSource,
     payment,
     error,
     busy,

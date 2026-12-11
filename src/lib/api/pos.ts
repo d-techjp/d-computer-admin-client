@@ -5,7 +5,12 @@
  * `collectPosPayment` (máy hiện số tiền) -> poll `fetchPosPayment` tới khi
  * `paymentStatus = paid` hoặc `readerAction.status = failed`.
  */
-import type { Order, OrderStatus, PaymentStatus } from "@/types/order";
+import type {
+  Order,
+  OrderSource,
+  OrderStatus,
+  PaymentStatus,
+} from "@/types/order";
 
 import { apiFetch } from "./client";
 import { toOrder } from "./orders";
@@ -87,6 +92,8 @@ export interface CreatePosOrderPayload {
   note?: string;
   /** Nhân viên bán; bỏ trống thì backend lấy tài khoản đang đăng nhập */
   salesStaffId?: string;
+  /** Nguồn đơn; bỏ trống = tại cửa hàng */
+  source?: OrderSource;
 }
 
 export interface PosStaff {

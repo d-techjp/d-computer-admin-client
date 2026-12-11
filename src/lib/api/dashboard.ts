@@ -1,8 +1,13 @@
-import { ORDER_STATUS_LABEL, type OrderStatus } from "@/types/order";
+import {
+  ORDER_SOURCES,
+  ORDER_STATUS_LABEL,
+  type OrderStatus,
+} from "@/types/order";
 import type {
   DashboardMetric,
   DashboardOverview,
   DashboardRevenuePoint,
+  DashboardSourceSlice,
   DashboardStaffSales,
   DashboardStatusSlice,
   DashboardTopProduct,
@@ -74,6 +79,15 @@ function toStaffSales(value: unknown): DashboardStaffSales {
   };
 }
 
+function toSourceSlice(value: unknown): DashboardSourceSlice {
+  const record = asRecord(value);
+  return {
+    source: asEnum(record.source, ORDER_SOURCES, "other"),
+    orderCount: asNumber(record.orderCount),
+    revenue: asNumber(record.revenue),
+  };
+}
+
 function toOverview(payload: unknown): DashboardOverview {
   const record = asRecord(payload);
   const summary = asRecord(record.summary);
@@ -93,6 +107,7 @@ function toOverview(payload: unknown): DashboardOverview {
     statusBreakdown: asArray(record.statusBreakdown).map(toStatusSlice),
     topProducts: asArray(record.topProducts).map(toTopProduct),
     staffSales: asArray(record.staffSales).map(toStaffSales),
+    sourceBreakdown: asArray(record.sourceBreakdown).map(toSourceSlice),
   };
 }
 

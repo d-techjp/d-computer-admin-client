@@ -1,10 +1,12 @@
-import type {
-  Order,
-  OrderItem,
-  OrderStatus,
-  PaymentMethod,
-  PaymentStatus,
-  ShippingAddress,
+import {
+  ORDER_SOURCES,
+  type Order,
+  type OrderItem,
+  type OrderSource,
+  type OrderStatus,
+  type PaymentMethod,
+  type PaymentStatus,
+  type ShippingAddress,
 } from "@/types/order";
 
 import { apiFetch } from "./client";
@@ -57,6 +59,7 @@ export interface ListOrdersParams extends ApiListParams {
   status?: OrderStatus;
   paymentStatus?: PaymentStatus;
   paymentMethod?: PaymentMethod;
+  source?: OrderSource;
   from?: string;
   to?: string;
 }
@@ -154,6 +157,7 @@ export function toOrder(value: unknown): Order {
     paymentStatus: asEnum(record.paymentStatus, PAYMENT_STATUSES, "unpaid"),
     paymentMethod: asEnum(record.paymentMethod, PAYMENT_METHODS, "cod"),
     channel: asEnum(record.channel, ORDER_CHANNELS, "online"),
+    source: asEnum(record.source, ORDER_SOURCES, "website"),
     note: asOptionalString(record.note),
     paidAt: asOptionalString(record.paidAt),
     stripeCheckoutSessionId: asOptionalString(record.stripeCheckoutSessionId),
@@ -172,6 +176,7 @@ export function listOrders(params: ListOrdersParams) {
       status: params.status,
       paymentStatus: params.paymentStatus,
       paymentMethod: params.paymentMethod,
+      source: params.source,
       from: params.from,
       to: params.to,
     },
@@ -208,6 +213,14 @@ export function updateOrderPaymentStatus(
   return apiFetch<unknown>(`/orders/${id}/payment-status`, {
     method: "PATCH",
     body: { paymentStatus },
+  }).then(toOrder);
+}
+
+/** Sửa nguồn đơn — backend chặn đơn website và không nhận `website` */
+export function updateOrderSource(id: string, source: OrderSource) {
+  return apiFetch<unknown>(`/orders/${id}/source`, {
+    method: "PATCH",
+    body: { source },
   }).then(toOrder);
 }
 

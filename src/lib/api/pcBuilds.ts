@@ -12,7 +12,7 @@ import type {
   PcBuildSlotInfo,
 } from "@/types/pcBuild";
 
-import type { Order } from "@/types/order";
+import type { Order, OrderSource } from "@/types/order";
 
 import { apiFetch } from "./client";
 import { ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUSES, toOrder } from "./orders";
@@ -156,6 +156,8 @@ export interface PcBuildOrderPayload {
   note?: string;
   /** Nhân viên bán; bỏ trống thì backend lấy tài khoản đang đăng nhập */
   salesStaffId?: string;
+  /** Nguồn đơn; bỏ trống = tại cửa hàng */
+  source?: OrderSource;
 }
 
 /**

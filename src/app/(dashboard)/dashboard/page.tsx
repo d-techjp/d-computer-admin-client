@@ -31,6 +31,7 @@ import { useThemeStore } from "@/store/useThemeStore";
 import type { DashboardOverview } from "@/types/dashboard";
 import { ORDER_STATUS_LABEL, type Order } from "@/types/order";
 
+import { OrderSourceChart } from "./_components/OrderSourceChart";
 import { RecentOrdersPanel } from "./_components/RecentOrdersPanel";
 import { StaffSalesChart } from "./_components/StaffSalesChart";
 import { TopProductsPanel } from "./_components/TopProductsPanel";
@@ -220,10 +221,18 @@ export default function DashboardPage() {
         />
       </div>
 
-      {/* Ba khối ngang hàng ở màn rộng; hẹp hơn thì xếp chồng để tên và mã đơn đủ chỗ */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <TopProductsPanel products={overview?.topProducts ?? []} loading={loading} />
+      {/* Bốn khối xếp 2×2 ở màn rộng (4 cột thì tên sản phẩm và mã đơn bị cắt);
+          hẹp hơn thì xếp chồng. Hai khối "ai bán / từ đâu" đứng cạnh nhau. */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <StaffSalesChart staff={overview?.staffSales ?? []} loading={loading} />
+        <OrderSourceChart
+          sources={overview?.sourceBreakdown ?? []}
+          loading={loading}
+        />
+        <TopProductsPanel
+          products={overview?.topProducts ?? []}
+          loading={loading}
+        />
         <RecentOrdersPanel
           orders={recentOrders}
           limit={RECENT_ORDERS_LIMIT}

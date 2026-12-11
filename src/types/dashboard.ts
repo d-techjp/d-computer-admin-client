@@ -1,4 +1,4 @@
-import type { OrderStatus } from "./order";
+import type { OrderSource, OrderStatus } from "./order";
 
 /** Một chỉ số kèm so sánh với kỳ liền trước cùng độ dài */
 export interface DashboardMetric {
@@ -47,6 +47,14 @@ export interface DashboardStaffSales {
   orderCount: number;
 }
 
+export interface DashboardSourceSlice {
+  source: OrderSource;
+  /** Mọi đơn trong khoảng trừ đơn huỷ / hoàn tiền */
+  orderCount: number;
+  /** Chỉ đơn đã hoàn tất */
+  revenue: number;
+}
+
 export interface DashboardOverview {
   from: string;
   to: string;
@@ -59,4 +67,6 @@ export interface DashboardOverview {
   topProducts: DashboardTopProduct[];
   /** Doanh số theo nhân viên bán (đơn tại quầy đã hoàn tất), giảm dần */
   staffSales: DashboardStaffSales[];
+  /** Đủ mọi nguồn theo thứ tự cố định, nguồn không có đơn = 0 */
+  sourceBreakdown: DashboardSourceSlice[];
 }

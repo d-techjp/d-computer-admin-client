@@ -4,6 +4,7 @@ import { Button, Modal, Select, Typography } from "antd";
 import { Banknote, CreditCard, Landmark } from "lucide-react";
 
 import { PaymentPanel } from "@/components/pos/PaymentPanel";
+import { OrderSourceSelect } from "@/components/pos/OrderSourceSelect";
 import { SalesStaffSelect } from "@/components/pos/SalesStaffSelect";
 import type { PosPaymentMethod, PosReaders } from "@/lib/api/pos";
 import { cn, formatCurrency } from "@/lib/utils";
@@ -133,11 +134,17 @@ function CheckoutForm({ checkout, total, summary }: CheckoutModalProps) {
         )}
       </div>
 
-      <div className="flex items-center gap-3">
-        <span className="text-content shrink-0 text-sm">Nhân viên bán</span>
+      {/* Nhãn chung một cột để hai select thẳng hàng nhau */}
+      <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
+        <span className="text-content text-sm">Nhân viên bán</span>
         <SalesStaffSelect
           value={checkout.salesStaffId}
           onChange={checkout.setSalesStaffId}
+        />
+        <span className="text-content text-sm">Nguồn đơn</span>
+        <OrderSourceSelect
+          value={checkout.source}
+          onChange={checkout.setSource}
         />
       </div>
 

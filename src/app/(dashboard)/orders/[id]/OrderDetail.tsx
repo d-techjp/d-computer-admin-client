@@ -44,6 +44,7 @@ import {
 } from "@/types/order";
 
 import { OrderInvoiceButton } from "../_components/OrderInvoiceButton";
+import { OrderSourceField } from "./OrderSourceField";
 
 /** Luồng trạng thái chuẩn; đơn đã huỷ nằm ngoài luồng này */
 const FLOW: OrderStatus[] = [
@@ -383,6 +384,9 @@ export function OrderDetail({ orderId }: { orderId: string }) {
                   {shippingAddress}
                 </Descriptions.Item>
               )}
+              <Descriptions.Item label="Nguồn đơn">
+                <OrderSourceField order={order} onUpdated={setOrder} />
+              </Descriptions.Item>
               <Descriptions.Item label="Thanh toán">
                 {PAYMENT_METHOD_LABEL[order.paymentMethod]}
               </Descriptions.Item>

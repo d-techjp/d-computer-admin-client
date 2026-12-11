@@ -27,11 +27,14 @@ import { listOrders, updateOrderStatus } from "@/lib/api/orders";
 import { formatCurrency } from "@/lib/utils";
 import { DEFAULT_PAGE_SIZE } from "@/types/common";
 import {
+  ORDER_SOURCE_LABEL,
+  ORDER_SOURCES,
   ORDER_STATUS_LABEL,
   ORDER_STATUS_TRANSITIONS,
   PAYMENT_METHOD_LABEL,
   PAYMENT_STATUS_LABEL,
   type Order,
+  type OrderSource,
   type OrderStatus,
   type PaymentMethod,
   type PaymentStatus,
@@ -44,6 +47,7 @@ interface OrderFilters {
   status?: OrderStatus;
   paymentStatus?: PaymentStatus;
   paymentMethod?: PaymentMethod;
+  source?: OrderSource;
   dateRange: DateRangeSearchValue;
 }
 
@@ -67,6 +71,11 @@ const STATUS_OPTIONS = Object.entries(ORDER_STATUS_LABEL).map(
 const PAYMENT_OPTIONS = Object.entries(PAYMENT_METHOD_LABEL).map(
   ([value, label]) => ({ label, value }),
 );
+
+const SOURCE_OPTIONS = ORDER_SOURCES.map((value) => ({
+  label: ORDER_SOURCE_LABEL[value],
+  value,
+}));
 
 const PAYMENT_STATUS_OPTIONS = Object.entries(PAYMENT_STATUS_LABEL).map(
   ([value, label]) => ({ label, value }),
@@ -103,6 +112,7 @@ export default function OrdersPage() {
         status: appliedFilters.status,
         paymentStatus: appliedFilters.paymentStatus,
         paymentMethod: appliedFilters.paymentMethod,
+        source: appliedFilters.source,
         from: rangeStart(appliedFilters.dateRange.from),
         to: rangeEnd(appliedFilters.dateRange.to),
         sortBy: sort.sortBy,
@@ -125,6 +135,7 @@ export default function OrdersPage() {
     appliedFilters.keyword,
     appliedFilters.paymentMethod,
     appliedFilters.paymentStatus,
+    appliedFilters.source,
     appliedFilters.status,
     message,
     page,
@@ -210,6 +221,12 @@ export default function OrdersPage() {
         render: (value: number) => (
           <span className="font-semibold">{formatCurrency(value)}</span>
         ),
+      },
+      {
+        title: "Nguồn",
+        dataIndex: "source",
+        width: 130,
+        render: (source: OrderSource) => ORDER_SOURCE_LABEL[source],
       },
       {
         title: "Thanh toán",
@@ -381,6 +398,19 @@ export default function OrdersPage() {
             value={filters.paymentMethod}
             onChange={(paymentMethod) =>
               setFilters((current) => ({ ...current, paymentMethod }))
+            }
+            className="w-full"
+          />
+        </FormItemLayout>
+
+        <FormItemLayout label="Nguồn đơn">
+          <Select
+            allowClear
+            placeholder="Tất cả nguồn"
+            options={SOURCE_OPTIONS}
+            value={filters.source}
+            onChange={(source) =>
+              setFilters((current) => ({ ...current, source }))
             }
             className="w-full"
           />
