@@ -7,18 +7,26 @@ import { asArray, asRecord, asString } from "./parse";
 
 /** Khớp `MAX_ORDER_NOTIFY_EMAILS` của backend */
 export const MAX_ORDER_NOTIFY_EMAILS = 3;
+/** Khớp `MAX_CONTACT_NOTIFY_EMAILS` của backend */
+export const MAX_CONTACT_NOTIFY_EMAILS = 3;
 
 export interface NotificationSettings {
   /** Hộp thư nhận email báo đơn mới; rỗng = không gửi */
   orderNotifyEmails: string[];
+  /** Hộp thư nhận tin nhắn từ form Liên hệ; rỗng = gửi về email hỗ trợ */
+  contactNotifyEmails: string[];
 }
+
+const toEmailList = (value: unknown) =>
+  asArray(value)
+    .map((email) => asString(email))
+    .filter(Boolean);
 
 function toNotificationSettings(value: unknown): NotificationSettings {
   const record = asRecord(value);
   return {
-    orderNotifyEmails: asArray(record.orderNotifyEmails)
-      .map((email) => asString(email))
-      .filter(Boolean),
+    orderNotifyEmails: toEmailList(record.orderNotifyEmails),
+    contactNotifyEmails: toEmailList(record.contactNotifyEmails),
   };
 }
 
