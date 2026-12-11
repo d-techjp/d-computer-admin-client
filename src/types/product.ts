@@ -1,6 +1,8 @@
 import type { ProductOption, ProductVariant } from "./variant";
 
 export type ProductStatus = "draft" | "active" | "out_of_stock" | "archived";
+/** Tình trạng hàng — storefront gắn badge 中古 cho `used` */
+export type ProductCondition = "new" | "used";
 
 /**
  * `products_type_enum` — quyết định toàn bộ luồng nhập liệu ở màn quản trị:
@@ -42,6 +44,7 @@ export interface Product {
   isFeatured: boolean;
   /** Số tháng bảo hành; `undefined` = chưa khai (không phải "không bảo hành") */
   warrantyMonths?: number;
+  condition: ProductCondition;
   /** 取り寄せ品: storefront hiện nhãn thay cho giá, không mua online được */
   isPriceOnRequest: boolean;
   /** Dự kiến có hàng sau TỪ–ĐẾN bao nhiêu tháng; `undefined` = chưa khai */
@@ -125,6 +128,15 @@ export const PRODUCT_STATUS_LABEL: Record<ProductStatus, string> = {
   out_of_stock: "Hết hàng",
   archived: "Lưu trữ",
 };
+
+export const PRODUCT_CONDITION_LABEL: Record<ProductCondition, string> = {
+  new: "Hàng mới",
+  used: "Hàng cũ (中古)",
+};
+
+export const PRODUCT_CONDITION_OPTIONS = Object.entries(PRODUCT_CONDITION_LABEL).map(
+  ([value, label]) => ({ label, value }),
+);
 
 export const PRODUCT_TYPE_LABEL: Record<ProductType, string> = {
   standard: "Hàng hoá",

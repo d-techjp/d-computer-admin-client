@@ -32,8 +32,10 @@ import { cn, currencyInputFormatter, currencyInputParser, formatCurrency } from 
 import type { SelectOption } from "@/types/common";
 import {
   DEFAULT_SPEC_LABELS,
+  PRODUCT_CONDITION_OPTIONS,
   PRODUCT_TYPE_LABEL,
   defaultVariantOf,
+  type ProductCondition,
   type ProductSpec,
   type ProductType,
 } from "@/types/product";
@@ -74,6 +76,7 @@ interface ProductCreateFormValues {
   description: string;
   isFeatured: boolean;
   /** 取り寄せ品: storefront hiện nhãn thay cho giá — giá được để trống (= 0) */
+  condition: ProductCondition;
   isPriceOnRequest: boolean;
   restockLeadMinMonths: number | null;
   restockLeadMaxMonths: number | null;
@@ -123,6 +126,7 @@ function defaultValues(productType: ProductType): ProductCreateFormValues {
     shortDescription: "",
     description: "",
     isFeatured: false,
+    condition: "new",
     isPriceOnRequest: false,
     restockLeadMinMonths: null,
     restockLeadMaxMonths: null,
@@ -301,6 +305,7 @@ export function ProductCreateForm({ productType }: { productType: ProductType })
           specifications: toSpecifications(values.specs),
           status: values.active ? "active" : "draft",
           isFeatured: values.isFeatured,
+          condition: values.condition,
           isPriceOnRequest: values.isPriceOnRequest,
           restockLeadMinMonths: values.restockLeadMinMonths ?? undefined,
           restockLeadMaxMonths: values.restockLeadMaxMonths ?? undefined,
@@ -417,6 +422,16 @@ export function ProductCreateForm({ productType }: { productType: ProductType })
                 disabled={loadingOptions || submitting}
                 options={brandOptions}
                 rules={{ required: "Vui lòng chọn thương hiệu" }}
+              />
+              <SelectField
+                name="condition"
+                control={control}
+                label="Tình trạng"
+                helpText="Hàng cũ sẽ có badge 中古 ngoài trang bán."
+                allowClear={false}
+                showSearch={false}
+                options={PRODUCT_CONDITION_OPTIONS}
+                disabled={submitting}
               />
               <SwitchField
                 name="active"

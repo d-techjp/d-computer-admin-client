@@ -12,7 +12,11 @@ import { CopyableText } from "@/components/common/CopyableText";
 import { CategoryTreeSelect } from "@/components/common/CategoryTreeSelect";
 import { DataTable } from "@/components/common/DataTable";
 import { PageHeader } from "@/components/common/PageHeader";
-import { ProductStatusTag, ProductTypeTag } from "@/components/common/StatusTag";
+import {
+  ProductConditionTag,
+  ProductStatusTag,
+  ProductTypeTag,
+} from "@/components/common/StatusTag";
 import { FormItemLayout } from "@/components/form/FormItemLayout";
 import {
   DEFAULT_PRICE_RANGE,
@@ -31,9 +35,11 @@ import { formatCurrency, formatNumber } from "@/lib/utils";
 import { DEFAULT_PAGE_SIZE, type SelectOption } from "@/types/common";
 import {
   defaultVariantOf,
+  PRODUCT_CONDITION_OPTIONS,
   PRODUCT_STATUS_LABEL,
   PRODUCT_TYPE_LABEL,
   type Product,
+  type ProductCondition,
   type ProductStatus,
   type ProductType,
 } from "@/types/product";
@@ -49,6 +55,7 @@ interface ProductFilters {
   categoryIds: string[];
   brandId?: string;
   status?: ProductStatus;
+  condition?: ProductCondition;
   priceRange: PriceRangeSearchValue;
 }
 
@@ -77,6 +84,7 @@ function filtersFromSearchParams(params: URLSearchParams) {
     categoryIds: params.get("category")?.split(",").filter(Boolean) ?? [],
     brandId: params.get("brand") ?? undefined,
     status: (params.get("status") as ProductStatus | null) ?? undefined,
+    condition: (params.get("condition") as ProductCondition | null) ?? undefined,
     priceRange,
   };
 
@@ -99,6 +107,7 @@ function searchParamsFromFilters(
     category: filters.categoryIds.join(",") || undefined,
     brand: filters.brandId,
     status: filters.status,
+    condition: filters.condition,
     price: filters.priceRange.preset !== "all" ? filters.priceRange.preset : undefined,
     min: filters.priceRange.preset === "custom" && filters.priceRange.min !== undefined
       ? String(filters.priceRange.min)
@@ -171,6 +180,7 @@ export default function ProductsPage() {
         categoryIds: appliedFilters.categoryIds,
         brandId: appliedFilters.brandId,
         status: appliedFilters.status,
+        condition: appliedFilters.condition,
         minPrice: appliedFilters.priceRange.min,
         maxPrice: appliedFilters.priceRange.max,
         sortBy: "createdAt",
@@ -426,6 +436,7 @@ export default function ProductsPage() {
                     {record.name}
                   </Link>
                   <ProductTypeTag type={record.productType} />
+                  <ProductConditionTag condition={record.condition} />
                 </div>
                 {/* Trạng thái nằm trong cột ghim bên trái chứ không ở cột riêng:
                     màn hình hẹp bảng phải cuộn ngang, cột riêng bị đẩy khuất nên
@@ -596,6 +607,17 @@ export default function ProductsPage() {
             options={STATUS_OPTIONS}
             value={filters.status}
             onChange={(status) => patchFilters({ status })}
+            className="w-full"
+          />
+        </FormItemLayout>
+
+        <FormItemLayout label="Tình trạng">
+          <Select
+            allowClear
+            placeholder="Mới và cũ"
+            options={PRODUCT_CONDITION_OPTIONS}
+            value={filters.condition}
+            onChange={(condition) => patchFilters({ condition })}
             className="w-full"
           />
         </FormItemLayout>

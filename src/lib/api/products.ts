@@ -7,6 +7,7 @@
  */
 import type {
   Product,
+  ProductCondition,
   ProductSpec,
   ProductStatus,
   ProductType,
@@ -36,6 +37,7 @@ import { toOption, toVariant, type VariantPayload } from "./variants";
 
 const PRODUCT_STATUSES = ["draft", "active", "out_of_stock", "archived"] as const;
 const PRODUCT_TYPES = ["standard", "bundle", "service"] as const;
+const PRODUCT_CONDITIONS = ["new", "used"] as const;
 
 export interface ListProductsParams extends ApiListParams {
   productType?: ProductType;
@@ -45,6 +47,7 @@ export interface ListProductsParams extends ApiListParams {
   categoryIds?: string[];
   brandId?: string;
   status?: ProductStatus;
+  condition?: ProductCondition;
   minPrice?: number;
   maxPrice?: number;
   inStock?: boolean;
@@ -59,6 +62,7 @@ export interface ProductPayload {
   shortDescription?: string;
   specifications?: ProductSpec[];
   status?: ProductStatus;
+  condition?: ProductCondition;
   isFeatured?: boolean;
   /**
    * Multipart bỏ qua null/chuỗi rỗng (`appendField`), nên muốn XOÁ bảo hành phải
@@ -114,6 +118,7 @@ export function toProduct(value: unknown): Product {
     specs: toSpecs(record.specifications ?? record.specs),
     isFeatured: asBoolean(record.isFeatured),
     warrantyMonths: asOptionalNumber(record.warrantyMonths),
+    condition: asEnum(record.condition, PRODUCT_CONDITIONS, "new"),
     isPriceOnRequest: asBoolean(record.isPriceOnRequest),
     restockLeadMinMonths: asOptionalNumber(record.restockLeadMinMonths),
     restockLeadMaxMonths: asOptionalNumber(record.restockLeadMaxMonths),
@@ -150,6 +155,7 @@ export function listProducts(params: ListProductsParams) {
     categoryIds: params.categoryIds?.length ? params.categoryIds.join(",") : undefined,
     brandId: params.brandId,
     status: params.status,
+    condition: params.condition,
     minPrice: params.minPrice,
     maxPrice: params.maxPrice,
     inStock: params.inStock,

@@ -20,7 +20,12 @@ import { loadCatalogOptions } from "@/lib/api/catalog";
 import type { ImageInput } from "@/lib/api/formData";
 import { productImagesOf, updateProduct } from "@/lib/api/products";
 import type { SelectOption } from "@/types/common";
-import type { Product, ProductSpec } from "@/types/product";
+import {
+  PRODUCT_CONDITION_OPTIONS,
+  type Product,
+  type ProductCondition,
+  type ProductSpec,
+} from "@/types/product";
 
 import { RestockLeadField } from "../shared/RestockLeadField";
 import { SpecListField, toSpecifications } from "../shared/SpecListField";
@@ -32,6 +37,7 @@ interface GeneralFormValues {
   shortDescription: string;
   isFeatured: boolean;
   warrantyMonths: number | null;
+  condition: ProductCondition;
   isPriceOnRequest: boolean;
   restockLeadMinMonths: number | null;
   restockLeadMaxMonths: number | null;
@@ -53,6 +59,7 @@ function toFormValues(product: Product): GeneralFormValues {
     shortDescription: product.shortDescription,
     isFeatured: product.isFeatured,
     warrantyMonths: product.warrantyMonths ?? null,
+    condition: product.condition,
     isPriceOnRequest: product.isPriceOnRequest,
     restockLeadMinMonths: product.restockLeadMinMonths ?? null,
     restockLeadMaxMonths: product.restockLeadMaxMonths ?? null,
@@ -138,6 +145,7 @@ export function GeneralTab({
                 : "draft",
           isFeatured: values.isFeatured,
           warrantyMonths: values.warrantyMonths ?? "null",
+          condition: values.condition,
           isPriceOnRequest: values.isPriceOnRequest,
           restockLeadMinMonths: values.restockLeadMinMonths ?? "null",
           restockLeadMaxMonths: values.restockLeadMaxMonths ?? "null",
@@ -229,6 +237,16 @@ export function GeneralTab({
                 disabled={loadingOptions || submitting}
                 options={brandOptions}
                 rules={{ required: "Vui lòng chọn thương hiệu" }}
+              />
+              <SelectField
+                name="condition"
+                control={control}
+                label="Tình trạng"
+                helpText="Hàng cũ sẽ có badge 中古 ngoài trang bán."
+                allowClear={false}
+                showSearch={false}
+                options={PRODUCT_CONDITION_OPTIONS}
+                disabled={submitting}
               />
               <NumberField
                 name="warrantyMonths"

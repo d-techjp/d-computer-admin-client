@@ -13,6 +13,7 @@ import {
 import {
   PRODUCT_STATUS_LABEL,
   PRODUCT_TYPE_LABEL,
+  type ProductCondition,
   type ProductStatus,
   type ProductType,
 } from "@/types/product";
@@ -141,6 +142,12 @@ export const ProductTypeTag = ({ type }: { type: ProductType }) =>
   type === "standard" ? null : (
     <StatusPill color={PRODUCT_TYPE_COLOR[type]} dot={false}>{PRODUCT_TYPE_LABEL[type]}</StatusPill>
   );
+
+/** Chỉ hàng cũ mới có nhãn — hàng mới là mặc định, hiện nhãn cho mọi dòng chỉ thêm nhiễu */
+export const ProductConditionTag = ({ condition }: { condition: ProductCondition }) =>
+  condition === "used" ? (
+    <StatusPill color="orange" dot={false}>Cũ</StatusPill>
+  ) : null;
 
 export const PostStatusTag = ({ status }: { status: PostStatus }) => (
   <StatusPill color={POST_COLOR[status]}>{POST_STATUS_LABEL[status]}</StatusPill>
