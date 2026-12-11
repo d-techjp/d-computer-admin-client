@@ -1,20 +1,23 @@
 "use client";
 
 import { useMemo, useRef } from "react";
-import { App, Button, Card, Checkbox, Input, type InputRef, Tag, TreeSelect } from "antd";
+import { App, Button, Card, Checkbox, Input, type InputRef, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { ListPlus, ScanLine } from "lucide-react";
 
+import { CategoryTreeSelect } from "@/components/common/CategoryTreeSelect";
 import { DataTable } from "@/components/common/DataTable";
 import { cn, formatCurrency, formatNumber } from "@/lib/utils";
 import type { InventoryStockItem } from "@/types/inventory";
 import type { LabelLine, ScannedVariant } from "@/types/label";
 
 import { LabelCopiesStepper } from "./LabelCopiesStepper";
+import { useFillViewportHeight } from "./useFillViewportHeight";
 import { useLabelProductList } from "./useLabelProductList";
 import { VariantThumb } from "./VariantThumb";
 
-const CATEGORY_FIELD_NAMES = { label: "name", value: "id", children: "children" };
+/** Dòng tiêu đề bảng + phân trang + padding đáy thẻ và đáy trang, nằm ngoài vùng cuộn */
+const TABLE_CHROME_HEIGHT = 170;
 
 interface LabelProductPickerProps {
   lines: LabelLine[];
@@ -43,6 +46,8 @@ export function LabelProductPicker({
   const { message } = App.useApp();
   const list = useLabelProductList();
   const inputRef = useRef<InputRef>(null);
+  const [tableRef, tableHeight] =
+    useFillViewportHeight<HTMLDivElement>(TABLE_CHROME_HEIGHT);
 
   const copiesById = useMemo(
     () => new Map(lines.map((line) => [line.variant.variantId, line.copies])),
@@ -73,7 +78,7 @@ export function LabelProductPicker({
       render: (_, row) => (
         <div className="flex items-center gap-3">
           <VariantThumb src={row.thumbnail} size={44} />
-          <div className="min-w-0">
+          <div className="min-w-0 break-words">
             <div className="font-medium">{row.productName}</div>
             {row.variantName && row.variantName !== row.productName && (
               <div className="text-muted text-xs">{row.variantName}</div>
@@ -116,6 +121,7 @@ export function LabelProductPicker({
       key: "copies",
       align: "center",
       width: 130,
+      fixed: "right",
       // Chặn nổi bọt: bấm trong ô này không được tính thêm là "bấm cả dòng"
       onCell: () => ({ onClick: (event) => event.stopPropagation() }),
       render: (_, row) => (
@@ -157,17 +163,9 @@ export function LabelProductPicker({
           onPressEnter={() => void submitCode()}
         />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <TreeSelect
-            allowClear
-            showSearch
-            treeDefaultExpandAll
-            className="w-full sm:w-64"
-            placeholder="Tất cả danh mục"
-            treeData={list.categories}
-            fieldNames={CATEGORY_FIELD_NAMES}
-            treeNodeFilterProp="name"
-            value={list.categoryId}
-            onChange={(value?: string) => list.setCategoryId(value)}
+          <CategoryTreeSelect
+            className="sm:w-72"
+            onChange={list.setCategoryIds}
           />
           <Checkbox
             checked={list.inStockOnly}
@@ -179,25 +177,31 @@ export function LabelProductPicker({
             Enter: thêm đúng mã vừa quét · Bấm vào dòng: +1 tem
           </span>
         </div>
-        <DataTable<InventoryStockItem>
-          rowKey="variantId"
-          columns={columns}
-          dataSource={list.rows}
-          loading={list.loading}
-          emptyText="Không có sản phẩm phù hợp"
-          // Cuộn trong bảng để cột danh sách tem bên phải vẫn nằm trong tầm mắt
-          scroll={{ x: "max-content", y: 420 }}
-          onRow={(row) => ({
-            onClick: () => addOne(row),
-            className: "cursor-pointer",
-          })}
-          pagination={{
-            current: list.page,
-            pageSize: list.pageSize,
-            total: list.total,
-            onChange: list.setPagination,
-          }}
-        />
+        <div ref={tableRef}>
+          <DataTable<InventoryStockItem>
+            rowKey="variantId"
+            columns={columns}
+            dataSource={list.rows}
+            loading={list.loading}
+            emptyText="Không có sản phẩm phù hợp"
+            // Cuộn dọc trong bảng, cao vừa tới đáy màn hình: cột danh sách tem bên phải
+            // vẫn nằm trong tầm mắt mà không để trống khoảng nào bên dưới.
+            // `x` là số (không phải "max-content"): bảng luôn vừa khung, tên dài tự
+            // xuống dòng thay vì đẩy cột Giá / Tồn / Số tem ra ngoài; chỉ màn rất hẹp
+            // mới cuộn ngang, khi đó cột Số tem vẫn ghim bên phải.
+            scroll={{ x: 560, y: tableHeight }}
+            onRow={(row) => ({
+              onClick: () => addOne(row),
+              className: "cursor-pointer",
+            })}
+            pagination={{
+              current: list.page,
+              pageSize: list.pageSize,
+              total: list.total,
+              onChange: list.setPagination,
+            }}
+          />
+        </div>
       </div>
     </Card>
   );

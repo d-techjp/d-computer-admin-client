@@ -115,6 +115,8 @@ export interface ListInventoryStockParams extends ApiListParams {
   maxStock?: number;
   /** Backend tự tính cả các danh mục con */
   categoryId?: string;
+  /** Khớp đúng các id này, không tự tính danh mục con */
+  categoryIds?: string[];
 }
 
 export function listInventoryStock(params: ListInventoryStockParams) {
@@ -123,6 +125,8 @@ export function listInventoryStock(params: ListInventoryStockParams) {
     minStock: params.minStock,
     maxStock: params.maxStock,
     categoryId: params.categoryId,
+    // Gửi dạng `a,b` cho URL gọn; mảng rỗng = không lọc
+    categoryIds: params.categoryIds?.length ? params.categoryIds.join(",") : undefined,
   };
 
   return apiFetch<unknown>("/inventory/stock", { query }).then((payload) =>

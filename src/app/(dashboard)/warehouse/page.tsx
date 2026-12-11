@@ -12,6 +12,7 @@ import { ImageOff, PackageMinus, PackagePlus } from "lucide-react";
 import { DataTable } from "@/components/common/DataTable";
 import { PageHeader } from "@/components/common/PageHeader";
 import { StockLevelTag } from "@/components/common/StatusTag";
+import { CategoryTreeSelect } from "@/components/common/CategoryTreeSelect";
 import { FormItemLayout } from "@/components/form/FormItemLayout";
 import { SearchFilterBar } from "@/components/form/SearchFilterBar";
 import routes from "@/config/routes";
@@ -30,9 +31,11 @@ interface StockFilters {
   keyword: string;
   minStock?: number;
   maxStock?: number;
+  /** Rỗng = mọi danh mục */
+  categoryIds: string[];
 }
 
-const DEFAULT_FILTERS: StockFilters = { keyword: "" };
+const DEFAULT_FILTERS: StockFilters = { keyword: "", categoryIds: [] };
 
 interface StockSort {
   sortBy: string;
@@ -76,6 +79,7 @@ export default function WarehousePage() {
         search: appliedFilters.keyword,
         minStock: appliedFilters.minStock,
         maxStock: appliedFilters.maxStock,
+        categoryIds: appliedFilters.categoryIds,
         sortBy: sort.sortBy,
         sortOrder: sort.sortOrder,
       });
@@ -87,6 +91,7 @@ export default function WarehousePage() {
       setLoading(false);
     }
   }, [
+    appliedFilters.categoryIds,
     appliedFilters.keyword,
     appliedFilters.maxStock,
     appliedFilters.minStock,
@@ -281,6 +286,15 @@ export default function WarehousePage() {
             value={filters.keyword}
             onChange={(event) =>
               setFilters((current) => ({ ...current, keyword: event.target.value }))
+            }
+          />
+        </FormItemLayout>
+
+        <FormItemLayout label="Danh mục">
+          <CategoryTreeSelect
+            value={filters.categoryIds}
+            onChange={(categoryIds) =>
+              setFilters((current) => ({ ...current, categoryIds }))
             }
           />
         </FormItemLayout>

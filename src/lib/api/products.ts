@@ -41,6 +41,8 @@ export interface ListProductsParams extends ApiListParams {
   productType?: ProductType;
   categoryId?: string;
   includeSubCategories?: boolean;
+  /** Khớp đúng các id này, không tự tính danh mục con */
+  categoryIds?: string[];
   brandId?: string;
   status?: ProductStatus;
   minPrice?: number;
@@ -145,6 +147,7 @@ export function listProducts(params: ListProductsParams) {
     productType: params.productType,
     categoryId: params.categoryId,
     includeSubCategories: params.includeSubCategories,
+    categoryIds: params.categoryIds?.length ? params.categoryIds.join(",") : undefined,
     brandId: params.brandId,
     status: params.status,
     minPrice: params.minPrice,

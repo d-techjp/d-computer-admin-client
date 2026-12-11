@@ -103,6 +103,8 @@ export interface CategoryTreeNode {
   id: string;
   name: string;
   isActive: boolean;
+  /** Số sản phẩm gắn trực tiếp vào danh mục này (không cộng danh mục con) */
+  productCount: number;
   children: CategoryTreeNode[];
 }
 

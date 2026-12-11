@@ -9,6 +9,7 @@ import { ExternalLink, ImageOff, Layers, Pencil, Plus, Trash2, Warehouse } from 
 
 import { PermissionGate } from "@/components/auth/PermissionGate";
 import { CopyableText } from "@/components/common/CopyableText";
+import { CategoryTreeSelect } from "@/components/common/CategoryTreeSelect";
 import { DataTable } from "@/components/common/DataTable";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ProductStatusTag, ProductTypeTag } from "@/components/common/StatusTag";
@@ -22,7 +23,7 @@ import {
 import { SearchFilterBar } from "@/components/form/SearchFilterBar";
 import routes from "@/config/routes";
 import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
-import { brandOptionsFrom, categoryOptionsFrom, listBrands, listCategories } from "@/lib/api/catalog";
+import { brandOptionsFrom, listBrands } from "@/lib/api/catalog";
 import { listProducts } from "@/lib/api/products";
 import { listProductVariants } from "@/lib/api/variants";
 import { confirmDeleteProduct } from "@/lib/confirmDeleteProduct";
@@ -44,13 +45,18 @@ import { PriceRangeText } from "./_components/shared/PriceRangeText";
 interface ProductFilters {
   keyword: string;
   productType?: ProductType;
-  categoryId?: string;
+  /** Rỗng = mọi danh mục */
+  categoryIds: string[];
   brandId?: string;
   status?: ProductStatus;
   priceRange: PriceRangeSearchValue;
 }
 
-const DEFAULT_FILTERS: ProductFilters = { keyword: "", priceRange: DEFAULT_PRICE_RANGE };
+const DEFAULT_FILTERS: ProductFilters = {
+  keyword: "",
+  categoryIds: [],
+  priceRange: DEFAULT_PRICE_RANGE,
+};
 
 /** Đọc filter/page/pageSize đang áp dụng từ URL — nguồn sự thật cho `appliedFilters` */
 function filtersFromSearchParams(params: URLSearchParams) {
@@ -67,7 +73,8 @@ function filtersFromSearchParams(params: URLSearchParams) {
   const filters: ProductFilters = {
     keyword: params.get("q") ?? DEFAULT_FILTERS.keyword,
     productType: (params.get("type") as ProductType | null) ?? undefined,
-    categoryId: params.get("category") ?? undefined,
+    // Nhiều danh mục nối bằng dấu phẩy; link cũ chỉ có một id vẫn đọc được
+    categoryIds: params.get("category")?.split(",").filter(Boolean) ?? [],
     brandId: params.get("brand") ?? undefined,
     status: (params.get("status") as ProductStatus | null) ?? undefined,
     priceRange,
@@ -89,7 +96,7 @@ function searchParamsFromFilters(
   return {
     q: filters.keyword || undefined,
     type: filters.productType,
-    category: filters.categoryId,
+    category: filters.categoryIds.join(",") || undefined,
     brand: filters.brandId,
     status: filters.status,
     price: filters.priceRange.preset !== "all" ? filters.priceRange.preset : undefined,
@@ -143,7 +150,6 @@ export default function ProductsPage() {
     setSyncedFilters(appliedFilters);
     setFilters(appliedFilters);
   }
-  const [categoryOptions, setCategoryOptions] = useState<SelectOption[]>([]);
   const [brandOptions, setBrandOptions] = useState<SelectOption[]>([]);
   const [adjustingVariant, setAdjustingVariant] = useState<ProductVariant>();
 
@@ -162,8 +168,7 @@ export default function ProductsPage() {
         limit: pageSize,
         search: appliedFilters.keyword,
         productType: appliedFilters.productType,
-        categoryId: appliedFilters.categoryId,
-        includeSubCategories: !!appliedFilters.categoryId,
+        categoryIds: appliedFilters.categoryIds,
         brandId: appliedFilters.brandId,
         status: appliedFilters.status,
         minPrice: appliedFilters.priceRange.min,
@@ -187,18 +192,10 @@ export default function ProductsPage() {
   }, [loadRows]);
 
   useEffect(() => {
-    Promise.all([
-      listCategories({ page: 1, limit: 100, sortBy: "name", sortOrder: "ASC", isActive: true }),
-      listBrands({ page: 1, limit: 100, sortBy: "name", sortOrder: "ASC", isActive: true }),
-    ])
-      .then(([categories, brands]) => {
-        setCategoryOptions(categoryOptionsFrom(categories.data));
-        setBrandOptions(brandOptionsFrom(brands.data));
-      })
-      .catch(() => {
-        setCategoryOptions([]);
-        setBrandOptions([]);
-      });
+    // Danh mục do `CategoryTreeSelect` tự nạp; ở đây chỉ còn thương hiệu
+    listBrands({ page: 1, limit: 100, sortBy: "name", sortOrder: "ASC", isActive: true })
+      .then((brands) => setBrandOptions(brandOptionsFrom(brands.data)))
+      .catch(() => setBrandOptions([]));
   }, []);
 
   const patchFilters = (patch: Partial<ProductFilters>) => {
@@ -592,15 +589,13 @@ export default function ProductsPage() {
           />
         </FormItemLayout>
 
-        <FormItemLayout label="Danh mục">
+        <FormItemLayout label="Trạng thái">
           <Select
             allowClear
-            showSearch
-            optionFilterProp="label"
-            placeholder="Tất cả danh mục"
-            options={categoryOptions}
-            value={filters.categoryId}
-            onChange={(categoryId) => patchFilters({ categoryId })}
+            placeholder="Tất cả trạng thái"
+            options={STATUS_OPTIONS}
+            value={filters.status}
+            onChange={(status) => patchFilters({ status })}
             className="w-full"
           />
         </FormItemLayout>
@@ -618,14 +613,10 @@ export default function ProductsPage() {
           />
         </FormItemLayout>
 
-        <FormItemLayout label="Trạng thái">
-          <Select
-            allowClear
-            placeholder="Tất cả trạng thái"
-            options={STATUS_OPTIONS}
-            value={filters.status}
-            onChange={(status) => patchFilters({ status })}
-            className="w-full"
+        <FormItemLayout label="Danh mục">
+          <CategoryTreeSelect
+            value={filters.categoryIds}
+            onChange={(categoryIds) => patchFilters({ categoryIds })}
           />
         </FormItemLayout>
 

@@ -93,6 +93,7 @@ function toCategoryTreeNode(value: unknown): CategoryTreeNode {
     id: asString(record.id),
     name: asString(record.name),
     isActive: asBoolean(record.isActive, true),
+    productCount: asNumber(record.productCount),
     children: Array.isArray(record.children) ? record.children.map(toCategoryTreeNode) : [],
   };
 }
