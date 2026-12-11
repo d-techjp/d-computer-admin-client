@@ -11,7 +11,7 @@ import {
   Tag,
   type InputRef,
 } from "antd";
-import { Mail, Phone, UserRound } from "lucide-react";
+import { Mail, MapPin, Phone, UserRound } from "lucide-react";
 
 import { MIN_PHONE_DIGITS, type PosCustomerState } from "./usePosCustomer";
 
@@ -28,8 +28,6 @@ interface CustomerModalProps {
 export function CustomerModal({ open, customer, onClose }: CustomerModalProps) {
   const { selected } = customer;
   const phoneRef = useRef<InputRef>(null);
-  // Tên/email chỉ có nghĩa khi đơn đã gắn với một số điện thoại
-  const detailsDisabled = !selected && customer.digits.length === 0;
 
   return (
     <Modal
@@ -46,7 +44,7 @@ export function CustomerModal({ open, customer, onClose }: CustomerModalProps) {
           <Button
             danger
             type="text"
-            disabled={customer.isWalkIn}
+            disabled={!customer.hasDetails}
             onClick={() => {
               customer.clear();
               onClose();
@@ -82,10 +80,10 @@ export function CustomerModal({ open, customer, onClose }: CustomerModalProps) {
           />
         )}
 
-        {/* Luôn hiện đủ các ô — hộp thoại giữ nguyên kích thước khi gõ/xoá số */}
+        {/* Khách vãng lai (không số) vẫn nhập được tên + địa chỉ để in 請求書 */}
         <Input
           size="large"
-          disabled={detailsDisabled || !!selected}
+          disabled={!!selected}
           prefix={<UserRound size={16} className="text-muted" />}
           placeholder="Tên khách"
           value={customer.name}
@@ -94,8 +92,16 @@ export function CustomerModal({ open, customer, onClose }: CustomerModalProps) {
         />
         <Input
           size="large"
+          prefix={<MapPin size={16} className="text-muted" />}
+          placeholder="Địa chỉ in lên 請求書 (tuỳ chọn)"
+          maxLength={255}
+          value={customer.address}
+          onChange={(event) => customer.setAddress(event.target.value)}
+          onPressEnter={onClose}
+        />
+        <Input
+          size="large"
           type="email"
-          disabled={detailsDisabled}
           prefix={<Mail size={16} className="text-muted" />}
           placeholder="Email nhận biên nhận (tuỳ chọn)"
           value={customer.email}
@@ -162,7 +168,7 @@ function PhoneLookup({
       {/* Cao cố định 2 dòng để nội dung gợi ý đổi không đẩy các ô bên dưới */}
       <div className="text-description h-8 text-xs">
         {digits.length === 0 ? (
-          "Nhập số để tìm khách cũ hoặc tạo khách mới. Để trống nếu là khách vãng lai."
+          "Nhập số để tìm khách cũ hoặc tạo khách mới. Khách vãng lai thì bỏ trống số, chỉ nhập tên và địa chỉ."
         ) : !searched ? null : exactMatch ? (
           <>
             Số này thuộc khách <b className="text-fg">{exactMatch.fullName}</b>{" "}

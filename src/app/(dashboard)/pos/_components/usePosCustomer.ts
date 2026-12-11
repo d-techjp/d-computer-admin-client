@@ -9,14 +9,16 @@ import { phoneDigits, SEARCH_DEBOUNCE_MS } from "./posTypes";
 export const MIN_PHONE_DIGITS = 3;
 
 /**
- * Khách của đơn tại quầy: để trống = khách vãng lai; nhập số điện thoại thì gợi
- * ý khách cũ, không chọn ai thì backend tự tìm/tạo khách theo số khi lên đơn.
+ * Khách của đơn tại quầy: không có số điện thoại = khách vãng lai (đơn không gắn
+ * tài khoản, nhưng vẫn nhập được tên + địa chỉ để in 請求書); nhập số thì gợi ý
+ * khách cũ, không chọn ai thì backend tự tìm/tạo khách theo số khi lên đơn.
  */
 export function usePosCustomer() {
   const [selected, setSelected] = useState<PosCustomer>();
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [address, setAddress] = useState("");
   const [fetched, setFetched] = useState<PosCustomer[]>([]);
   const [lookingUp, setLookingUp] = useState(false);
 
@@ -60,6 +62,7 @@ export function usePosCustomer() {
     setPhone("");
     setName("");
     setEmail("");
+    setAddress("");
   };
 
   return {
@@ -67,15 +70,21 @@ export function usePosCustomer() {
     phone,
     name,
     email,
+    address,
     digits,
     suggestions,
     exactMatch,
     lookingUp,
-    /** Chưa nhập gì — đơn sẽ là của khách vãng lai */
+    /** Không có số điện thoại — đơn của khách vãng lai, không gắn tài khoản */
     isWalkIn: !selected && phone.trim() === "",
+    /** Đã nhập gì đó (số, tên, email hoặc địa chỉ) — còn thứ để "bỏ khỏi đơn" */
+    hasDetails: [phone, name, email, address].some(
+      (value) => value.trim() !== "",
+    ),
     setPhone,
     setName,
     setEmail,
+    setAddress,
     select,
     clear,
     /** Phần thông tin khách gửi kèm khi tạo đơn */
@@ -84,6 +93,7 @@ export function usePosCustomer() {
       customerName: name.trim() || undefined,
       customerPhone: phone.trim() || undefined,
       customerEmail: email.trim() || undefined,
+      customerAddress: address.trim() || undefined,
     }),
   };
 }

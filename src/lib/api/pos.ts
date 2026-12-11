@@ -81,6 +81,8 @@ export interface CreatePosOrderPayload {
   customerName?: string;
   customerPhone?: string;
   customerEmail?: string;
+  /** In lên 請求書; khách vãng lai cũng nhập được */
+  customerAddress?: string;
   discount?: number;
   note?: string;
   /** Nhân viên bán; bỏ trống thì backend lấy tài khoản đang đăng nhập */

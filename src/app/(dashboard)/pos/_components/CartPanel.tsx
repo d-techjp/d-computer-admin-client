@@ -151,8 +151,11 @@ function CustomerRow({
   customer: PosCustomerState;
   onEdit: () => void;
 }) {
-  const { isWalkIn, selected } = customer;
-  const name = selected?.fullName ?? (customer.name.trim() || "Khách mới");
+  const { isWalkIn, selected, hasDetails } = customer;
+  const typedName = customer.name.trim();
+  const name = selected?.fullName ?? (typedName || "Khách mới");
+  // Khách vãng lai nhưng đã nhập tên/địa chỉ cho 請求書: hiện tên, vẫn ghi là vãng lai
+  const walkInNamed = isWalkIn && hasDetails;
 
   return (
     <div className="border-line flex shrink-0 items-center border-b">
@@ -172,8 +175,14 @@ function CustomerRow({
         </Avatar>
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium">
-            {isWalkIn ? "Khách vãng lai" : name}
+            {isWalkIn ? typedName || "Khách vãng lai" : name}
           </div>
+          {walkInNamed && (
+            <div className="text-description truncate text-xs">
+              Khách vãng lai
+              {customer.address.trim() && ` · ${customer.address.trim()}`}
+            </div>
+          )}
           {!isWalkIn && (
             <div className="text-description truncate text-xs">
               {customer.phone}
@@ -181,14 +190,14 @@ function CustomerRow({
             </div>
           )}
         </div>
-        {isWalkIn && (
+        {isWalkIn && !walkInNamed && (
           <span className="text-brand flex shrink-0 items-center text-sm">
             Thêm khách
             <ChevronRight size={16} />
           </span>
         )}
       </button>
-      {!isWalkIn && (
+      {hasDetails && (
         <Button
           type="text"
           className="mr-2"

@@ -57,6 +57,7 @@ export default function PosPage() {
   const printInvoice = () =>
     void invoice.print({
       customerName: customer.selected?.fullName ?? customer.name.trim(),
+      customerAddress: customer.address.trim(),
       lines: cart.lines,
       discount: cart.discount,
       total: cart.total,
@@ -66,7 +67,7 @@ export default function PosPage() {
   const fitHeight = useFitHeight(layoutRef);
 
   const customerLabel = customer.isWalkIn
-    ? "Khách vãng lai"
+    ? customer.name.trim() || "Khách vãng lai"
     : (customer.selected?.fullName ?? (customer.name.trim() || customer.phone));
 
   return (
