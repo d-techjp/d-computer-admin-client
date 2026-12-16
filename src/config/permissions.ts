@@ -49,6 +49,8 @@ export const ROUTE_PERMISSIONS: RoutePermissionRule[] = [
   // Mặc định chỉ admin: nhân viên đổi hộp thư nhận đơn thì chủ shop mất thông báo
   { path: routes.settings.notifications, permission: "settings.manage" },
   { path: routes.settings.payments, permission: "settings.manage" },
+  // Key đọc được thông tin mọi khách hàng -> quyền riêng, mặc định chỉ admin
+  { path: routes.settings.apiKeys, permission: "api_keys.manage" },
 ];
 
 /** Ưu tiên rule có path dài nhất để route con không bị rule cha ăn trước */

@@ -67,6 +67,7 @@ export const ACTIVITY_RESOURCE_LABEL: Record<string, string> = {
   inventory_import: "Nhập kho",
   inventory_export: "Xuất kho",
   upload: "Tệp tải lên",
+  api_key: "API key",
 };
 
 /** Một trường đã đổi, bóc từ `metadata.changes` nếu backend có ghi */

@@ -25,7 +25,8 @@ export type AppPermission =
   | "inventory.manage"
   | "pc_builds.manage"
   | "logs.view"
-  | "settings.manage";
+  | "settings.manage"
+  | "api_keys.manage";
 
 export const APP_PERMISSIONS: readonly AppPermission[] = [
   "dashboard.view",
@@ -45,6 +46,7 @@ export const APP_PERMISSIONS: readonly AppPermission[] = [
   "pc_builds.manage",
   "logs.view",
   "settings.manage",
+  "api_keys.manage",
 ] as const;
 
 export const APP_PERMISSION_LABEL: Record<AppPermission, string> = {
@@ -65,6 +67,7 @@ export const APP_PERMISSION_LABEL: Record<AppPermission, string> = {
   "pc_builds.manage": "Build PC",
   "logs.view": "Xem nhật ký hoạt động",
   "settings.manage": "Quản lý cài đặt hệ thống",
+  "api_keys.manage": "Quản lý kết nối API",
 };
 
 export const AUTH_ROLE_LABEL: Record<AuthRole, string> = {

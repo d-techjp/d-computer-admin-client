@@ -29,6 +29,7 @@ import {
   type AdminUserStatus,
 } from "@/types/admin-user";
 import { STOCK_LEVEL_LABEL, type StockLevel } from "@/types/warehouse";
+import { API_KEY_STATUS_LABEL, type ApiKeyStatus } from "@/types/apiKey";
 
 /**
  * Nhãn trạng thái dùng chung cho mọi bảng. Màu đi kèm chữ (không bao giờ chỉ
@@ -100,6 +101,12 @@ const STOCK_COLOR: Record<StockLevel, string> = {
   out_of_stock: "red",
 };
 
+const API_KEY_COLOR: Record<ApiKeyStatus, string> = {
+  active: "green",
+  revoked: "red",
+  expired: "default",
+};
+
 /**
  * Viên thuốc không viền, nền nhạt cùng tông chữ, chấm tròn đầu dòng báo "đây là
  * trạng thái". Thay cho Tag mặc định của antd (khung chữ nhật có viền) vốn nặng
@@ -167,6 +174,10 @@ export const AdminStatusTag = ({ status }: { status: AdminUserStatus }) => (
 
 export const StockLevelTag = ({ level }: { level: StockLevel }) => (
   <StatusPill color={STOCK_COLOR[level]}>{STOCK_LEVEL_LABEL[level]}</StatusPill>
+);
+
+export const ApiKeyStatusTag = ({ status }: { status: ApiKeyStatus }) => (
+  <StatusPill color={API_KEY_COLOR[status]}>{API_KEY_STATUS_LABEL[status]}</StatusPill>
 );
 
 /**

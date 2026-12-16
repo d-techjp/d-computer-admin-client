@@ -74,6 +74,7 @@ export const routes = {
   settings: {
     notifications: "/settings/notifications",
     payments: "/settings/payments",
+    apiKeys: "/settings/api-keys",
   },
 
   auth: {
