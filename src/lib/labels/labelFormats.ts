@@ -39,6 +39,12 @@ export interface LabelSheet {
   columnGap?: number;
   /** Bỏ trống = tờ A4 */
   page?: { width: number; height: number };
+  /**
+   * Dời nội dung CHỈ trang đầu của lượt in theo chiều dọc (mm, âm = lên trên).
+   * Máy in nhiệt cuộn hay đẩy tem đầu lượt xuống một chút (đã chỉnh driver, FEED,
+   * gap mà vẫn còn), các hàng sau tự căn theo khe nên đúng.
+   */
+  firstPageShiftY?: number;
 }
 
 /**
@@ -81,6 +87,9 @@ export const LABEL_FORMATS: Record<LabelFormatId, LabelFormat> = {
       paddingLeft: ROLL_35X22_SIDE_MARGIN,
       columnGap: ROLL_35X22_COLUMN_GAP,
       page: { width: ROLL_35X22_PAGE_WIDTH, height: 22 },
+      // In thật XP-428 trên Windows: hàng đầu lẹm đáy QR <1mm dù lề dưới 1.5mm
+      // (lệch ~2mm). Dời lên 1.5mm = dùng hết lề trên, không đẩy chữ ra khỏi tem
+      firstPageShiftY: -1.5,
     },
   },
   "roll-62x29": {

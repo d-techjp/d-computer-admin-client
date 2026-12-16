@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { InputRef } from "antd";
+import { App, type InputRef } from "antd";
 
 import { PageHeader } from "@/components/common/PageHeader";
 
@@ -16,12 +16,15 @@ import { usePosCustomer } from "./_components/usePosCustomer";
 import { usePosInvoice } from "./_components/usePosInvoice";
 import { usePosProducts } from "./_components/usePosProducts";
 import { usePosScan } from "./_components/usePosScan";
+import { normalizeScannedCode, useScanInput } from "./_components/useScanInput";
+import { useScannerKeys } from "./_components/useScannerKeys";
 
 /**
  * Bán tại quầy. Màn chính chỉ làm hai việc: chọn hàng (trái) và xem đơn (phải).
  * Khách hàng và thanh toán nằm trong hộp thoại riêng để màn bán hàng luôn gọn.
  */
 export default function PosPage() {
+  const { message } = App.useApp();
   const products = usePosProducts();
   const cart = usePosCart();
   const customer = usePosCustomer();
@@ -46,12 +49,40 @@ export default function PosPage() {
     },
   });
 
-  // Máy quét gõ mã + Enter: khớp đúng SKU/JAN thì vào giỏ luôn
-  const { scan } = usePosScan(cart.add);
-  const onSearchEnter = () =>
-    void scan(products.keyword).then(
-      (handled) => handled && products.setKeyword(""),
-    );
+  // Quét mã: khớp đúng SKU/JAN thì vào giỏ luôn, quét lại cùng món = +1
+  const { scan } = usePosScan((variant) => {
+    const quantity = cart.add(variant);
+    // `key` theo món: quét liên tục cùng món thì cập nhật một toast, không chồng nhiều cái
+    if (quantity !== null)
+      message.success({
+        key: `pos-scan-${variant.variantId}`,
+        content: `Đã thêm ${variant.sku} vào giỏ (SL: ${quantity})`,
+      });
+  });
+  const submitSearch = (value: string, scanned: boolean) => {
+    const code = normalizeScannedCode(value);
+    // Xoá ô tìm NGAY (không đợi API) để lần quét kế tiếp không dính vào mã trước
+    products.setKeyword("");
+    void scan(code).then((found) => {
+      if (found) return;
+      // Máy quét: báo rõ mã đọc được để biết sai ở đâu (IME, tem in sai…).
+      // Gõ tay rồi Enter: trả chữ lại ô tìm, có thể là tên đang gõ dở
+      if (scanned) message.warning(`Không tìm thấy sản phẩm có mã "${code}"`);
+      else products.setKeyword((current) => current || value);
+    });
+  };
+  const scanInput = useScanInput(
+    () => searchRef.current?.input?.value ?? "",
+    submitSearch,
+  );
+  // Con trỏ không nằm trong ô nhập nào (vừa bấm nút trong giỏ…) vẫn quét được
+  useScannerKeys(
+    (code) => {
+      searchRef.current?.focus();
+      submitSearch(code, true);
+    },
+    !customerOpen && !checkout.open,
+  );
 
   const invoice = usePosInvoice();
   const printInvoice = () =>
@@ -82,7 +113,7 @@ export default function PosPage() {
         <ProductPanel
           keyword={products.keyword}
           onKeywordChange={products.setKeyword}
-          onEnter={onSearchEnter}
+          onSearchKeyDown={scanInput.onKeyDown}
           searchRef={searchRef}
           results={products.results}
           searching={products.searching}

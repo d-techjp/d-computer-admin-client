@@ -1,10 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { App } from "antd";
 
 import {
-  lineName,
   maxQuantity,
   type CartLine,
   type DiscountMode,
@@ -37,34 +36,39 @@ export function usePosCart() {
     return Math.min(value, subtotal);
   }, [discountMode, discountValue, subtotal]);
 
-  const add = (variant: SellableVariant) => {
-    const existing = lines.find((line) => line.variantId === variant.variantId);
-    if (existing && existing.quantity >= maxQuantity(existing)) {
-      message.warning(
-        `"${lineName(variant)}" chỉ còn ${variant.stock} sản phẩm`,
-      );
-      return;
+  // Quét liên tiếp gọi `add` nhiều lần trước khi React render lại: mọi thay đổi giỏ
+  // đi qua `commit` để ref luôn là giỏ mới nhất, kiểm tra tồn kho không dựa trên
+  // `lines` cũ của lần render trước
+  const linesRef = useRef<CartLine[]>([]);
+  const commit = (next: CartLine[]) => {
+    linesRef.current = next;
+    setLines(next);
+  };
+
+  /** Thêm 1 vào giỏ. Trả số lượng mới của dòng, `null` khi đã chạm tồn kho */
+  const add = (variant: SellableVariant): number | null => {
+    const current = linesRef.current;
+    const existing = current.find((line) => line.variantId === variant.variantId);
+    if (!existing) {
+      commit([...current, { ...variant, quantity: 1 }]);
+      return 1;
     }
-    setLines((current) =>
-      current.some((line) => line.variantId === variant.variantId)
-        ? current.map((line) =>
-            line.variantId === variant.variantId
-              ? {
-                  ...line,
-                  quantity: Math.min(line.quantity + 1, maxQuantity(line)),
-                }
-              : line,
-          )
-        : [...current, { ...variant, quantity: 1 }],
+    if (existing.quantity >= maxQuantity(existing)) {
+      // SKU thay vì tên: tên sản phẩm PC dài, toast bị kéo dài cả màn hình
+      message.warning(`${variant.sku} chỉ còn ${variant.stock} sản phẩm trong kho`);
+      return null;
+    }
+    const quantity = existing.quantity + 1;
+    commit(
+      current.map((line) => (line.variantId === variant.variantId ? { ...line, quantity } : line)),
     );
+    return quantity;
   };
 
   const setQuantity = (variantId: string, quantity: number) => {
-    setLines((current) =>
-      current
-        .map((line) =>
-          line.variantId === variantId ? { ...line, quantity } : line,
-        )
+    commit(
+      linesRef.current
+        .map((line) => (line.variantId === variantId ? { ...line, quantity } : line))
         .filter((line) => line.quantity > 0),
     );
   };
@@ -85,7 +89,7 @@ export function usePosCart() {
       subtotal > 0,
     add,
     setQuantity,
-    clear: () => setLines([]),
+    clear: () => commit([]),
     setDiscountValue,
     changeDiscountMode: (mode: DiscountMode) => {
       setDiscountMode(mode);
@@ -96,7 +100,7 @@ export function usePosCart() {
       setDiscountValue(preset.value);
     },
     reset: () => {
-      setLines([]);
+      commit([]);
       setDiscountValue(null);
     },
   };

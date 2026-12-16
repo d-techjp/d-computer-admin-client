@@ -146,7 +146,8 @@ function styles(format: LabelFormat) {
     ? `@page { size: ${sheetPage.width}mm ${sheetPage.height}mm; margin: 0; }
   .sheet { width: ${sheetPage.width}mm; height: ${sheetPage.height}mm; padding: ${sheet.paddingTop}mm 0 0 ${sheet.paddingLeft}mm;
     display: grid; grid-template-columns: repeat(${sheet.columns}, ${w}mm); column-gap: ${sheet.columnGap ?? 0}mm;
-    grid-auto-rows: ${h}mm; break-after: page; overflow: hidden; }`
+    grid-auto-rows: ${h}mm; break-after: page; overflow: hidden; }
+  ${sheet.firstPageShiftY ? `.sheet:first-of-type > .label { transform: translateY(${sheet.firstPageShiftY}mm); }` : ""}`
     : `@page { size: ${w}mm ${h}mm; margin: 0; }
   .label { break-after: page; }`;
 
@@ -172,16 +173,19 @@ function styles(format: LabelFormat) {
  * chữ nhỏ hơn và bỏ mô tả vì không còn chỗ đọc được.
  */
 function stackedStyles({ labelHeight: h, qrSize, compact }: LabelFormat) {
+  // Tem nhỏ: lề ngang 1mm cho đủ chỗ chữ, lề trên/dưới 1.5mm — máy in nhiệt hay
+  // lệch dọc ~1mm ở tem đầu lượt in (in thật trên XP-428 bị lẹm đáy QR với lề 1mm)
   const padding = compact ? 1 : 1.5;
+  const paddingY = compact ? 1.5 : padding;
   const gap = compact ? 0.6 : 1;
-  const nameHeight = h - padding * 2 - gap - qrSize;
+  const nameHeight = h - paddingY * 2 - gap - qrSize;
   const compactCss = compact
     ? `.stacked .name { font-size: 5.5pt; line-height: 1.1; }
   .stacked .variant { display: none; }
   .stacked .sku { font-size: 5pt; }
   .stacked .price { font-size: 8pt; }`
     : "";
-  return `.label.stacked { padding: ${padding}mm; flex-direction: column; align-items: stretch; gap: ${gap}mm; }
+  return `.label.stacked { padding: ${paddingY}mm ${padding}mm; flex-direction: column; align-items: stretch; gap: ${gap}mm; }
   .stacked .name { flex: none; height: ${nameHeight}mm; overflow: hidden; }
   .stacked .body { flex: 1; min-height: 0; display: flex; gap: ${compact ? 1 : 1.5}mm; }
   .stacked .info { overflow: hidden; }

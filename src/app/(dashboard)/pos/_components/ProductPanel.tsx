@@ -11,8 +11,8 @@ import { PosThumbnail } from "@/components/pos/PosThumbnail";
 interface ProductPanelProps {
   keyword: string;
   onKeywordChange: (value: string) => void;
-  /** Enter trong ô tìm — máy quét gõ mã rồi Enter */
-  onEnter: () => void;
+  /** Bắt phím của ô tìm để nhận biết máy quét (xem `useScanInput`) */
+  onSearchKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => void;
   searchRef: React.Ref<InputRef>;
   results: SellableVariant[];
   searching: boolean;
@@ -24,7 +24,7 @@ interface ProductPanelProps {
 export function ProductPanel({
   keyword,
   onKeywordChange,
-  onEnter,
+  onSearchKeyDown,
   searchRef,
   results,
   searching,
@@ -43,7 +43,7 @@ export function ProductPanel({
           placeholder="Quét mã vạch, hoặc gõ tên / SKU sản phẩm"
           value={keyword}
           onChange={(event) => onKeywordChange(event.target.value)}
-          onPressEnter={onEnter}
+          onKeyDown={onSearchKeyDown}
         />
       </div>
 
