@@ -19,6 +19,7 @@ export interface CreateApiKeyPayload {
   name: string;
   /** ISO 8601; bỏ trống = không hết hạn */
   expiresAt?: string;
+  canWrite: boolean;
 }
 
 function toApiKey(value: unknown): ApiKey {
@@ -29,6 +30,7 @@ function toApiKey(value: unknown): ApiKey {
     prefix: asString(record.prefix),
     // Trạng thái lạ thì coi là không dùng được, đừng báo nhầm là đang hoạt động
     status: asEnum(record.status, API_KEY_STATUSES, "revoked"),
+    canWrite: asArray(record.scopes).includes("sync:write"),
     createdAt: asIsoDate(record.createdAt),
     createdByName: asOptionalString(record.createdByName),
     expiresAt: asOptionalString(record.expiresAt),

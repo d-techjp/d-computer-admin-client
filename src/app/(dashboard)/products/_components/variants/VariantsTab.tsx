@@ -46,6 +46,7 @@ import {
 import type { Product } from "@/types/product";
 import { isLowStock, optionLabelOf, type ProductVariant } from "@/types/variant";
 
+import { BarcodeInput } from "../shared/BarcodeInput";
 import { AddVariantModal } from "./AddVariantModal";
 import { AdjustStockModal } from "./AdjustStockModal";
 import { confirmSkuChange } from "./confirmSkuChange";
@@ -55,6 +56,8 @@ import { VariantImagesModal } from "./VariantImagesModal";
 interface VariantDraft {
   name: string;
   sku: string;
+  /** Rỗng = không có mã vạch */
+  barcode: string;
   price?: number;
   compareAtPrice?: number;
   costPrice?: number;
@@ -63,19 +66,20 @@ interface VariantDraft {
   isActive: boolean;
 }
 
-// Kéo | Ảnh | Tên | SKU | Giá | So sánh | Vốn | Tồn | Ngưỡng | Mặc định | Bật | Xoá
+// Kéo | Ảnh | Tên | SKU + mã vạch | Giá | So sánh | Vốn | Tồn | Ngưỡng | Mặc định | Bật | Xoá
 //
 // `items-start` (không phải center): cột "Tên phiên bản" cao hơn các cột khác
 // vì có thêm dòng ghi chú cấu hình bên dưới ô nhập — nếu căn giữa theo chiều
 // dọc, input của các cột còn lại bị đẩy xuống thấp hơn input tên, nhìn lệch
 // hàng. Căn theo đỉnh thì mọi ô nhập luôn ngang hàng nhau.
 const ROW_GRID =
-  "grid grid-cols-[20px_44px_minmax(160px,1.4fr)_minmax(140px,1.2fr)_repeat(3,minmax(180px,1fr))_minmax(120px,1fr)_minmax(90px,0.7fr)_72px_64px_44px] items-start gap-2";
+  "grid grid-cols-[20px_44px_minmax(160px,1.4fr)_minmax(180px,1.2fr)_repeat(3,minmax(180px,1fr))_minmax(120px,1fr)_minmax(90px,0.7fr)_72px_64px_44px] items-start gap-2";
 
 function toDraft(variant: ProductVariant): VariantDraft {
   return {
     name: variant.name,
     sku: variant.sku,
+    barcode: variant.barcode ?? "",
     price: variant.price,
     compareAtPrice: variant.compareAtPrice,
     costPrice: variant.costPrice,
@@ -94,6 +98,8 @@ function diffDraft(variant: ProductVariant, draft: VariantDraft): VariantPayload
   const payload: VariantPayload = {};
   if (draft.name !== variant.name) payload.name = draft.name;
   if (draft.sku !== variant.sku) payload.sku = draft.sku;
+  const barcode = draft.barcode.trim();
+  if (barcode !== (variant.barcode ?? "")) payload.barcode = barcode;
   if (draft.price !== variant.price) payload.price = draft.price;
   if (draft.compareAtPrice !== variant.compareAtPrice) {
     payload.compareAtPrice = draft.compareAtPrice;
@@ -465,12 +471,12 @@ export function VariantsTab({ product, onVariantsChange, onReload }: VariantsTab
         </div>
 
         <div className="overflow-x-auto">
-          <div className="min-w-295 space-y-2">
+          <div className="min-w-356 space-y-2">
             <div className={cn(ROW_GRID, "text-muted text-xs font-medium")}>
               <span />
               <span />
               <span>Tên phiên bản</span>
-              <span>Mã SKU</span>
+              <span>{isService ? "Mã SKU" : "Mã SKU / Mã vạch (JAN)"}</span>
               <span>Giá bán</span>
               <span>Giá so sánh</span>
               <span>Giá vốn</span>
@@ -607,12 +613,25 @@ export function VariantsTab({ product, onVariantsChange, onReload }: VariantsTab
                     )}
                   </div>
 
-                  <Input
-                    value={draft.sku}
-                    disabled={!canManage || saving}
-                    onChange={(event) => patchDraft(variant.id, { sku: event.target.value })}
-                    aria-label={`SKU của ${variant.sku}`}
-                  />
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <Input
+                      value={draft.sku}
+                      disabled={!canManage || saving}
+                      onChange={(event) => patchDraft(variant.id, { sku: event.target.value })}
+                      aria-label={`SKU của ${variant.sku}`}
+                    />
+                    {!isService && (
+                      <BarcodeInput
+                        value={draft.barcode}
+                        disabled={!canManage || saving}
+                        placeholder="Mã vạch (JAN)"
+                        onChange={(event) =>
+                          patchDraft(variant.id, { barcode: event.target.value })
+                        }
+                        aria-label={`Mã vạch của ${variant.sku}`}
+                      />
+                    )}
+                  </div>
 
                   <InputNumber
                     value={draft.price}

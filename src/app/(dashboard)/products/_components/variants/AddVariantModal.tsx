@@ -10,6 +10,7 @@ import { currencyInputFormatter, currencyInputParser } from "@/lib/utils";
 import type { Product } from "@/types/product";
 import type { ProductVariant } from "@/types/variant";
 
+import { BarcodeInput } from "../shared/BarcodeInput";
 import { SkuStatus } from "../sku/SkuStatus";
 
 interface AddVariantModalProps {
@@ -23,6 +24,7 @@ interface AddVariantModalProps {
 interface FormState {
   name: string;
   sku: string;
+  barcode: string;
   price?: number;
   compareAtPrice?: number;
   costPrice?: number;
@@ -30,7 +32,7 @@ interface FormState {
   lowStockThreshold?: number;
 }
 
-const EMPTY: FormState = { name: "", sku: "", stock: 0, lowStockThreshold: 5 };
+const EMPTY: FormState = { name: "", sku: "", barcode: "", stock: 0, lowStockThreshold: 5 };
 
 /**
  * Thêm một biến thể lẻ — `POST /products/{id}/variants`.
@@ -104,6 +106,7 @@ export function AddVariantModal({
       const variant = await createVariant(product.id, {
         name: form.name.trim() || undefined,
         sku: form.sku.trim(),
+        barcode: form.barcode.trim() || undefined,
         price: form.price,
         compareAtPrice: form.compareAtPrice,
         costPrice: form.costPrice,
@@ -188,6 +191,18 @@ export function AddVariantModal({
           />
           {!skuDuplicated && <SkuStatus sku={form.sku} />}
         </FormItemLayout>
+
+        {!isService && (
+          <FormItemLayout
+            label="Mã vạch (JAN)"
+            helpText="Mã in trên hộp của hãng. Không có thì để trống."
+          >
+            <BarcodeInput
+              value={form.barcode}
+              onChange={(event) => patch({ barcode: event.target.value })}
+            />
+          </FormItemLayout>
+        )}
 
         <div className="grid grid-cols-2 gap-4">
           <FormItemLayout label="Giá bán" required>

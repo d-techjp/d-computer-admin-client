@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { App, Button } from "antd";
+import { App, Button, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 import { Plus } from "lucide-react";
@@ -19,7 +19,7 @@ import { NewKeyModal } from "./_components/NewKeyModal";
 const formatTime = (value?: string) =>
   value ? dayjs(value).format("DD/MM/YYYY HH:mm") : "—";
 
-/** Cài đặt → Kết nối API: key chỉ đọc cho phần mềm sổ bán hàng ở shop. */
+/** Cài đặt → Kết nối API: key cho phần mềm ở shop. */
 export default function ApiKeysPage() {
   const { message } = App.useApp();
   const confirm = useConfirmDialog();
@@ -53,7 +53,7 @@ export default function ApiKeysPage() {
     const accepted = await confirm({
       title: `Thu hồi key "${record.name}"?`,
       description:
-        "Phần mềm đang dùng key này sẽ ngừng lấy được dữ liệu ngay. Không khôi phục được, muốn dùng tiếp phải tạo key mới.",
+        "Phần mềm đang dùng key này sẽ mất kết nối ngay. Không khôi phục được, muốn dùng tiếp phải tạo key mới.",
       okText: "Thu hồi",
       danger: true,
     });
@@ -75,6 +75,16 @@ export default function ApiKeysPage() {
       dataIndex: "prefix",
       width: 160,
       render: (value: string) => <span className="font-mono">{value}…</span>,
+    },
+    {
+      title: "Quyền",
+      dataIndex: "canWrite",
+      width: 110,
+      render: (canWrite: boolean) => (
+        <Tag color={canWrite ? "orange" : "default"} className="m-0">
+          {canWrite ? "Đọc và ghi" : "Chỉ đọc"}
+        </Tag>
+      ),
     },
     {
       title: "Trạng thái",
@@ -130,7 +140,7 @@ export default function ApiKeysPage() {
     <>
       <PageHeader
         title="Kết nối API"
-        description="Key chỉ đọc để phần mềm sổ bán hàng ở shop lấy đơn hàng, sản phẩm và tồn kho"
+        description="Key để phần mềm ở shop lấy đơn hàng, sản phẩm, tồn kho và đẩy hàng mới lên web"
         extra={
           <Button type="primary" icon={<Plus size={16} />} onClick={() => setCreating(true)}>
             Tạo key

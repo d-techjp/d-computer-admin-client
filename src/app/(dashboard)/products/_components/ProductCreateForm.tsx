@@ -48,12 +48,14 @@ import {
 import { RestockLeadField } from "./shared/RestockLeadField";
 import { SpecListField, toSpecifications } from "./shared/SpecListField";
 import { VariantPickerModal, type PickedVariant } from "./bundle/VariantPickerModal";
+import { BarcodeInput } from "./shared/BarcodeInput";
 import { SkuStatus } from "./sku/SkuStatus";
 import { useSkuSuggestion } from "./sku/useSkuSuggestion";
 
 interface VariantRow {
   name: string;
   sku: string;
+  barcode: string;
   price?: number;
   compareAtPrice?: number;
   costPrice?: number;
@@ -93,6 +95,7 @@ interface ProductCreateFormValues {
 const EMPTY_VARIANT: VariantRow = {
   name: "",
   sku: "",
+  barcode: "",
   price: undefined,
   compareAtPrice: undefined,
   costPrice: undefined,
@@ -103,9 +106,9 @@ const EMPTY_VARIANT: VariantRow = {
 
 const BUNDLE_POLICIES: BundleInventoryPolicy[] = ["derived_from_components", "own_stock"];
 
-// Kéo | Tên phiên bản | SKU | Giá | Giá so sánh | Giá vốn | Tồn | Ngưỡng | Mặc định | Xoá
+// Kéo | Tên phiên bản | SKU + mã vạch | Giá | Giá so sánh | Giá vốn | Tồn | Ngưỡng | Mặc định | Xoá
 const VARIANT_GRID =
-  "grid grid-cols-[28px_minmax(140px,1.4fr)_minmax(140px,1.2fr)_repeat(3,minmax(110px,1fr))_repeat(2,minmax(90px,0.8fr))_64px_40px] items-start gap-2";
+  "grid grid-cols-[28px_minmax(140px,1.4fr)_minmax(190px,1.2fr)_repeat(3,minmax(110px,1fr))_repeat(2,minmax(90px,0.8fr))_64px_40px] items-start gap-2";
 
 /** Ô giá đã có số — 0 là giá hợp lệ, chỉ trống mới thiếu */
 function isPriceEntered(value: unknown) {
@@ -282,6 +285,7 @@ export function ProductCreateForm({ productType }: { productType: ProductType })
         return {
           name: row.name.trim() || undefined,
           sku: row.sku.trim(),
+          barcode: isService ? undefined : row.barcode.trim() || undefined,
           // 取り寄せ品 được để trống giá — gửi 0 (backend nhận giá 0)
           price: row.price ?? 0,
           compareAtPrice: row.compareAtPrice,
@@ -541,6 +545,7 @@ export function ProductCreateForm({ productType }: { productType: ProductType })
               skuSuggestion={skuSuggestion}
               onApplySkuSuggestion={applySuggestion}
               disabled={submitting}
+              isService={isService}
               showStock={showStockFields}
               isBundle={isBundle}
               priceOptional={onRequest}
@@ -644,7 +649,7 @@ export function ProductCreateForm({ productType }: { productType: ProductType })
                 <span />
                 <span>Tên phiên bản</span>
                 <span>
-                  Mã SKU <span className="text-danger">*</span>
+                  Mã SKU <span className="text-danger">*</span> / Mã vạch (JAN)
                 </span>
                 <span>
                   Giá bán <span className="text-danger">*</span>
@@ -697,22 +702,36 @@ export function ProductCreateForm({ productType }: { productType: ProductType })
                         <Input {...field} disabled={submitting} placeholder="VD: 16GB / 512GB" />
                       )}
                     />
-                    <Controller
-                      control={control}
-                      name={`variants.${index}.sku`}
-                      rules={{ required: true, pattern: SKU_PATTERN }}
-                      render={({ field, fieldState }) => (
-                        <div className="flex items-center gap-1">
-                          <Input
+                    <div className="flex min-w-0 flex-col gap-1">
+                      <Controller
+                        control={control}
+                        name={`variants.${index}.sku`}
+                        rules={{ required: true, pattern: SKU_PATTERN }}
+                        render={({ field, fieldState }) => (
+                          <div className="flex items-center gap-1">
+                            <Input
+                              {...field}
+                              disabled={submitting}
+                              status={fieldState.error ? "error" : undefined}
+                              placeholder="Chọn danh mục để gợi ý"
+                            />
+                            <SkuStatus sku={field.value} prefix={skuSuggestion?.prefix} compact />
+                          </div>
+                        )}
+                      />
+                      <Controller
+                        control={control}
+                        name={`variants.${index}.barcode`}
+                        render={({ field }) => (
+                          <BarcodeInput
                             {...field}
                             disabled={submitting}
-                            status={fieldState.error ? "error" : undefined}
-                            placeholder="Chọn danh mục để gợi ý"
+                            placeholder="Mã vạch (JAN)"
+                            aria-label={`Mã vạch phiên bản ${index + 1}`}
                           />
-                          <SkuStatus sku={field.value} prefix={skuSuggestion?.prefix} compact />
-                        </div>
-                      )}
-                    />
+                        )}
+                      />
+                    </div>
                     <Controller
                       control={control}
                       name={`variants.${index}.price`}
@@ -935,6 +954,7 @@ function SingleVariantFields({
   skuSuggestion,
   onApplySkuSuggestion,
   disabled,
+  isService,
   showStock,
   isBundle,
   priceOptional,
@@ -943,6 +963,7 @@ function SingleVariantFields({
   skuSuggestion?: SkuSuggestion;
   onApplySkuSuggestion: () => void;
   disabled?: boolean;
+  isService: boolean;
   showStock: boolean;
   isBundle: boolean;
   /** 取り寄せ品: giá không bắt buộc, để trống = ¥0 */
@@ -985,6 +1006,22 @@ function SingleVariantFields({
           </Button>
         )}
       </div>
+
+      {!isService && (
+        <Controller
+          control={control}
+          name="variants.0.barcode"
+          render={({ field }) => (
+            <FormItemLayout
+              label="Mã vạch (JAN)"
+              htmlFor="variants.0.barcode"
+              helpText="Mã in trên hộp của hãng. Không có thì để trống."
+            >
+              <BarcodeInput {...field} id="variants.0.barcode" disabled={disabled} />
+            </FormItemLayout>
+          )}
+        />
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <CurrencyField

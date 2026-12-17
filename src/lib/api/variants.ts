@@ -141,6 +141,7 @@ export function toAvailability(value: unknown): VariantAvailability {
 export interface VariantPayload {
   name?: string;
   sku?: string;
+  /** Mã vạch JAN/EAN. Chuỗi rỗng = xoá mã đang có (chỉ qua JSON, FormData bỏ qua chuỗi rỗng) */
   barcode?: string;
   price?: number;
   compareAtPrice?: number;

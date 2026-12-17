@@ -39,7 +39,7 @@ import {
 } from "./parse";
 
 const TRANSACTION_TYPES = ["in", "out"] as const;
-const REFERENCE_TYPES = ["order", "manual"] as const;
+const REFERENCE_TYPES = ["order", "manual", "api"] as const;
 
 /** Gom tên sản phẩm/biến thể dù backend trả phẳng hay lồng trong `variant.product` */
 function toProductRefs(record: Record<string, unknown>) {

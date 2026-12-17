@@ -20,8 +20,11 @@ export type InventoryReasonCode =
   | "stocktake_adjustment"
   | "other";
 
-/** `order` = do đơn hàng tự sinh, `manual` = admin tự tạo ở màn kho */
-export type InventoryReferenceType = "order" | "manual";
+/**
+ * `order` = do đơn hàng tự sinh, `manual` = admin tự tạo ở màn kho,
+ * `api` = phần mềm ở shop gửi lên
+ */
+export type InventoryReferenceType = "order" | "manual" | "api";
 
 export const INVENTORY_REASON_LABEL: Record<InventoryReasonCode, string> = {
   purchase: "Nhập mua hàng",
@@ -40,6 +43,7 @@ export const INVENTORY_REFERENCE_TYPE_LABEL: Record<
 > = {
   order: "Từ đơn hàng",
   manual: "Thủ công",
+  api: "Phần mềm shop",
 };
 
 export const INVENTORY_TRANSACTION_TYPE_LABEL: Record<

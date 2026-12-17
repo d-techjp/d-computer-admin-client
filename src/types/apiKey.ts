@@ -1,4 +1,4 @@
-/** API key cho phần mềm ở shop đọc dữ liệu (`/admin/api-keys`, quyền `api_keys.manage`). */
+/** API key cho phần mềm ở shop đọc / ghi dữ liệu (`/admin/api-keys`, quyền `api_keys.manage`). */
 
 export type ApiKeyStatus = "active" | "revoked" | "expired";
 
@@ -16,6 +16,8 @@ export interface ApiKey {
   /** Đoạn đầu của key để nhận diện — key đầy đủ không xem lại được */
   prefix: string;
   status: ApiKeyStatus;
+  /** Được tạo sản phẩm nháp và nhập / xuất kho, ngoài quyền đọc */
+  canWrite: boolean;
   createdAt: string;
   createdByName?: string;
   expiresAt?: string;

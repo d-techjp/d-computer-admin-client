@@ -5,7 +5,7 @@ import { App, DatePicker, Modal } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import { Controller, useForm } from "react-hook-form";
 
-import { TextField } from "@/components/form/fields";
+import { CheckboxField, TextField } from "@/components/form/fields";
 import { FormItemLayout } from "@/components/form/FormItemLayout";
 import { createApiKey } from "@/lib/api/apiKeys";
 import type { CreatedApiKey } from "@/types/apiKey";
@@ -13,6 +13,7 @@ import type { CreatedApiKey } from "@/types/apiKey";
 interface CreateApiKeyFormValues {
   name: string;
   expiresOn: Dayjs | null;
+  canWrite: boolean;
 }
 
 interface CreateApiKeyModalProps {
@@ -25,16 +26,17 @@ export function CreateApiKeyModal({ open, onClose, onCreated }: CreateApiKeyModa
   const { message } = App.useApp();
   const [submitting, setSubmitting] = useState(false);
   const { control, handleSubmit, reset } = useForm<CreateApiKeyFormValues>({
-    defaultValues: { name: "", expiresOn: null },
+    defaultValues: { name: "", expiresOn: null, canWrite: false },
   });
 
-  const onSubmit = handleSubmit(async ({ name, expiresOn }) => {
+  const onSubmit = handleSubmit(async ({ name, expiresOn, canWrite }) => {
     setSubmitting(true);
     try {
       const created = await createApiKey({
         name: name.trim(),
         // Dùng được hết ngày đã chọn
         expiresAt: expiresOn?.endOf("day").toISOString(),
+        canWrite,
       });
       onCreated(created);
     } catch (error) {
@@ -68,6 +70,14 @@ export function CreateApiKeyModal({ open, onClose, onCreated }: CreateApiKeyModa
               (typeof value === "string" && value.trim() !== "") || "Nhập tên cho key",
             maxLength: { value: 100, message: "Tối đa 100 ký tự" },
           }}
+        />
+        <CheckboxField
+          name="canWrite"
+          control={control}
+          label="Quyền ghi"
+          text="Cho phép đẩy hàng lên web"
+          helpText="Tạo sản phẩm nháp chờ duyệt và nhập / xuất kho. Không tick thì key chỉ đọc."
+          disabled={submitting}
         />
         <Controller
           name="expiresOn"
