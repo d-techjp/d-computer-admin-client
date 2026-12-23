@@ -8,20 +8,27 @@ import {
   cancelPosOrder,
   collectPosPayment,
   createPosOrder,
-  fetchPosPayment,
   listPosReaders,
+  newIdempotencyKey,
   simulatePosTap,
   type CreatePosOrderPayload,
   type PosPayment,
   type PosPaymentMethod,
   type PosReaders,
 } from "@/lib/api/pos";
+import { ApiError } from "@/lib/api/client";
 import type { Order, OrderSource } from "@/types/order";
 import { formatCurrency } from "@/lib/utils";
 
 import { errorMessage } from "./posTypes";
+import { useCheckoutScanGuard } from "./useCheckoutScanGuard";
+import { usePosPaymentPolling } from "./usePosPaymentPolling";
 
-const POLL_INTERVAL_MS = 1500;
+/**
+ * Bấm lại trong khoảng này mới tính là "thử lại lần lên đơn vừa lỗi". Lâu hơn thì
+ * coi là đơn mới: một giỏ y hệt bán cho khách sau không được trả về đơn cũ.
+ */
+const RETRY_WINDOW_MS = 10 * 60 * 1000;
 
 interface UsePosCheckoutOptions {
   total: number;
@@ -68,7 +75,10 @@ export function usePosCheckout({
   const [successNote, setSuccessNote] = useState<string>();
   /** Tiền khách đưa của đơn tiền mặt vừa xong — để in お預り / お釣り */
   const [successCash, setSuccessCash] = useState<number>();
-  const pollTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** Khoá bấm đúp: `busy` là state, chưa kịp đổi khi hai cú bấm tới cùng một nhịp */
+  const submitting = useRef(false);
+  /** Mã của lần lên đơn chưa rõ kết quả, kèm nội dung đơn mà mã đó được cấp cho */
+  const attempt = useRef<{ key: string; body: string; at: number }>(undefined);
 
   useEffect(() => {
     listPosReaders()
@@ -81,34 +91,62 @@ export function usePosCheckout({
       );
   }, [message]);
 
-  const stopPolling = () => clearTimeout(pollTimer.current);
-  useEffect(() => stopPolling, []);
-
   const waitingForCard =
     payment?.status === "awaiting_payment" &&
     payment.readerAction?.status === "in_progress";
 
-  // Poll khi máy đang chờ khách chạm thẻ
-  useEffect(() => {
-    if (!payment || !waitingForCard) return;
-    pollTimer.current = setTimeout(async () => {
-      try {
-        setPayment(await fetchPosPayment(payment.orderId, readerId));
-      } catch (cause) {
-        setError(errorMessage(cause, "Không đọc được trạng thái thanh toán"));
-      }
-    }, POLL_INTERVAL_MS);
-    return stopPolling;
-  }, [payment, waitingForCard, readerId]);
+  // Hỏi trạng thái khi máy đang chờ khách chạm thẻ; lỗi mạng lẻ thì tự hỏi lại
+  usePosPaymentPolling({
+    payment,
+    active: waitingForCard,
+    readerId,
+    onUpdate: setPayment,
+    onError: setError,
+  });
+
+  // Quét mã vạch lúc hộp thoại đang mở không được gõ vào ô tiền hay bấm xác nhận
+  useCheckoutScanGuard({
+    active: open || !!payment,
+    cashReceived,
+    setCashReceived,
+    onBlocked: () =>
+      message.warning({
+        key: "pos-checkout-scan",
+        content: "Đang thanh toán — đã bỏ qua mã vừa quét",
+      }),
+  });
 
   const changeDue = (cashReceived ?? 0) - total;
   const cashShort =
     method === "cash" && (cashReceived === null || changeDue < 0);
   const canSubmit = !cashShort && (method !== "stripe_terminal" || !!readerId);
 
+  /**
+   * Lên đơn, bấm lại sau khi mất mạng không sinh đơn thứ hai. Mất mạng thì không
+   * biết server đã tạo đơn chưa, nên lần bấm lại gửi CÙNG mã: đơn có rồi thì server
+   * trả về chính nó. Đổi nội dung đơn (vd đổi phương thức) là lệnh mới, mã mới.
+   */
+  const placeOrder = async (payload: CreatePosOrderPayload) => {
+    const body = JSON.stringify(payload);
+    const now = Date.now();
+    const pending = attempt.current;
+    if (!pending || pending.body !== body || now - pending.at > RETRY_WINDOW_MS) {
+      attempt.current = { key: newIdempotencyKey(), body, at: now };
+    }
+    try {
+      const order = await createPosOrder(payload, attempt.current?.key);
+      attempt.current = undefined;
+      return order;
+    } catch (cause) {
+      // Server đã trả lời rõ là từ chối (4xx): chắc chắn chưa có đơn nào
+      if (cause instanceof ApiError && cause.status < 500) attempt.current = undefined;
+      throw cause;
+    }
+  };
+
   /** Tiền mặt / chuyển khoản: nhân viên đã cầm tiền — tạo đơn là xong luôn */
   const completeManual = async (manual: "cash" | "bank_transfer") => {
-    const order = await createPosOrder({
+    const order = await placeOrder({
       ...buildOrder(),
       paymentMethod: manual,
       salesStaffId,
@@ -128,7 +166,7 @@ export function usePosCheckout({
   const collectOnReader = async () => {
     setSuccessNote(undefined);
     setSuccessCash(undefined);
-    const order = await createPosOrder({
+    const order = await placeOrder({
       ...buildOrder(),
       paymentMethod: "stripe_terminal",
       salesStaffId,
@@ -144,7 +182,8 @@ export function usePosCheckout({
   };
 
   const submit = async () => {
-    if (!canSubmit || busy) return;
+    if (!canSubmit || busy || submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     setError(undefined);
     try {
@@ -153,6 +192,7 @@ export function usePosCheckout({
     } catch (cause) {
       message.error(errorMessage(cause, "Không tạo được đơn"));
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   };
@@ -171,7 +211,6 @@ export function usePosCheckout({
   };
 
   const close = () => {
-    stopPolling();
     if (payment?.paymentStatus === "paid") {
       onPaid();
       setSource("store");

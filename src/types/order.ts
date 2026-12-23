@@ -170,3 +170,11 @@ const STRIPE_DASHBOARD_URL = (
 export function stripePaymentUrl(paymentIntentId: string): string {
   return `${STRIPE_DASHBOARD_URL}/payments/${encodeURIComponent(paymentIntentId)}`;
 }
+
+/**
+ * Đơn đã thu tiền rồi mới bị huỷ: hệ thống không tự hoàn tiền, nhân viên phải hoàn tay
+ * (rồi chuyển thanh toán sang "Đã hoàn tiền"). Backend cũng gửi mail báo shop lúc huỷ.
+ */
+export function needsRefund(order: Pick<Order, "status" | "paymentStatus">): boolean {
+  return order.status === "cancelled" && order.paymentStatus === "paid";
+}

@@ -159,10 +159,27 @@ export function searchPosCustomers(phone: string): Promise<PosCustomer[]> {
   );
 }
 
-export function createPosOrder(payload: CreatePosOrderPayload): Promise<Order> {
+/**
+ * Mã riêng cho một lần lên đơn. Không dùng `crypto.randomUUID()`: nó chỉ có trên
+ * HTTPS / localhost, còn máy quầy đôi khi mở trang qua địa chỉ LAN.
+ */
+export function newIdempotencyKey() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * `idempotencyKey`: gửi lại cùng mã (mất mạng lúc chờ kết quả rồi bấm lại) thì
+ * server trả về đơn đã tạo, không sinh đơn thứ hai.
+ */
+export function createPosOrder(
+  payload: CreatePosOrderPayload,
+  idempotencyKey?: string,
+): Promise<Order> {
   return apiFetch<unknown>("/pos/orders", {
     method: "POST",
     body: compactPayload(payload),
+    headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : undefined,
   }).then(toOrder);
 }
 

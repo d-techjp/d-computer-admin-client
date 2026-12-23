@@ -12,7 +12,7 @@ import { DataTable } from "@/components/common/DataTable";
 import { PageHeader } from "@/components/common/PageHeader";
 import {
   OrderStatusTag,
-  PaymentStatusTag,
+  OrderPaymentTag,
   InStoreChannelTag,
 } from "@/components/common/StatusTag";
 import {
@@ -239,7 +239,7 @@ export default function OrdersPage() {
         dataIndex: "paymentStatus",
         width: 140,
         align: "center",
-        render: (status: PaymentStatus) => <PaymentStatusTag status={status} />,
+        render: (_status: PaymentStatus, record) => <OrderPaymentTag order={record} />,
       },
       {
         title: "Trạng thái",

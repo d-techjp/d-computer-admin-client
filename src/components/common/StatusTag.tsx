@@ -9,6 +9,8 @@ import {
   PAYMENT_STATUS_LABEL,
   type OrderStatus,
   type PaymentStatus,
+  needsRefund,
+  type Order,
 } from "@/types/order";
 import {
   PRODUCT_STATUS_LABEL,
@@ -140,6 +142,14 @@ export const OrderStatusTag = ({ status }: { status: OrderStatus }) => (
 export const PaymentStatusTag = ({ status }: { status: PaymentStatus }) => (
   <StatusPill color={PAYMENT_COLOR[status]}>{PAYMENT_STATUS_LABEL[status]}</StatusPill>
 );
+
+/** Trạng thái thanh toán của một đơn; đơn đã thu tiền mà bị huỷ thì nhắc "Cần hoàn tiền" */
+export const OrderPaymentTag = ({ order }: { order: Pick<Order, "status" | "paymentStatus"> }) =>
+  needsRefund(order) ? (
+    <StatusPill color="red">Cần hoàn tiền</StatusPill>
+  ) : (
+    <PaymentStatusTag status={order.paymentStatus} />
+  );
 
 export const ProductStatusTag = ({ status }: { status: ProductStatus }) => (
   <StatusPill color={PRODUCT_COLOR[status]}>{PRODUCT_STATUS_LABEL[status]}</StatusPill>
