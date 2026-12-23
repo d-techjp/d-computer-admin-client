@@ -21,6 +21,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import {
   InStoreChannelTag,
   OrderStatusTag,
+  OrderPaymentTag,
   PaymentStatusTag,
 } from "@/components/common/StatusTag";
 import routes from "@/config/routes";
@@ -222,7 +223,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
         extra={
           <Space wrap>
             <OrderStatusTag status={order.status} />
-            <PaymentStatusTag status={order.paymentStatus} />
+            <OrderPaymentTag order={order} />
             <OrderInvoiceButton orderId={order.id} />
             {order.paymentStatus === "paid" && (
               <Button
