@@ -1,7 +1,7 @@
 "use client";
 
 import { Empty, Table } from "antd";
-import type { TableProps } from "antd";
+import type { TablePaginationConfig, TableProps } from "antd";
 
 import { PAGE_SIZE_OPTIONS } from "@/types/common";
 
@@ -10,6 +10,8 @@ export interface DataTablePagination {
   pageSize: number;
   total: number;
   onChange: (page: number, pageSize: number) => void;
+  /** Mặc định cả trên lẫn dưới; chỉ ghi đè khi khung bảng có chiều cao cố định */
+  position?: TablePaginationConfig["position"];
 }
 
 export interface DataTableProps<T>
@@ -60,6 +62,9 @@ export function DataTable<T extends object>({
               pageSize: pagination?.pageSize,
               total: pagination?.total,
               onChange: pagination?.onChange,
+              // Trên + dưới ở mọi trang danh sách: đổi trang ngay cạnh bộ lọc,
+              // không phải cuộn hết bảng
+              position: pagination?.position ?? ["topRight", "bottomRight"],
               showSizeChanger: true,
               pageSizeOptions: PAGE_SIZE_OPTIONS,
               showTotal: (total, range) =>

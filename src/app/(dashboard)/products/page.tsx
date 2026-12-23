@@ -429,8 +429,11 @@ export default function ProductsPage() {
               </div>
               <div className="min-w-0">
                 <div className="flex min-w-0 items-center gap-2">
+                  {/* Mở tab mới: tab danh sách giữ nguyên bộ lọc, trang và dòng đang bung */}
                   <Link
                     href={routes.products.detail(record.id)}
+                    target="_blank"
+                    rel="noopener"
                     className="line-clamp-1 font-semibold"
                   >
                     {record.name}
@@ -542,7 +545,7 @@ export default function ProductsPage() {
                 </a>
               </Tooltip>
               <Tooltip title="Sửa">
-                <Link href={routes.products.detail(record.id)}>
+                <Link href={routes.products.detail(record.id)} target="_blank" rel="noopener">
                   <Button type="text" size="small" icon={<Pencil size={16} />} />
                 </Link>
               </Tooltip>
