@@ -68,13 +68,112 @@ export const ACTIVITY_RESOURCE_LABEL: Record<string, string> = {
   inventory_export: "Xuất kho",
   upload: "Tệp tải lên",
   api_key: "API key",
+  order_source: "Nguồn đơn hàng",
+  product_attributes: "Thuộc tính sản phẩm",
+  attribute: "Thuộc tính lọc",
+  attribute_value: "Giá trị thuộc tính",
+  category_refinements: "Bộ lọc của danh mục",
+  page: "Trang tĩnh",
+  pc_build: "Cấu hình Build PC",
+  notification_settings: "Cài đặt thông báo",
+  payment_settings: "Cài đặt thanh toán",
 };
 
-/** Một trường đã đổi, bóc từ `metadata.changes` nếu backend có ghi */
+/** Nhãn các trường backend theo dõi (`changes[].field`) và các khoá hay gặp trong body */
+export const ACTIVITY_FIELD_LABEL: Record<string, string> = {
+  name: "Tên",
+  title: "Tiêu đề",
+  slug: "Đường dẫn (slug)",
+  sku: "SKU",
+  barcode: "Mã vạch",
+  price: "Giá bán",
+  compareAtPrice: "Giá gốc",
+  costPrice: "Giá vốn",
+  stock: "Tồn kho",
+  lowStockThreshold: "Ngưỡng báo sắp hết",
+  isActive: "Đang bật",
+  isDefault: "Phiên bản mặc định",
+  trackInventory: "Quản lý tồn kho",
+  status: "Trạng thái",
+  paymentStatus: "Thanh toán",
+  paymentMethod: "Hình thức thanh toán",
+  source: "Nguồn đơn",
+  total: "Tổng tiền",
+  discount: "Giảm giá",
+  productType: "Loại sản phẩm",
+  condition: "Tình trạng",
+  isFeatured: "Nổi bật",
+  isPriceOnRequest: "取り寄せ品",
+  warrantyMonths: "Bảo hành (tháng)",
+  restockLeadMinMonths: "Thời gian có hàng tối thiểu (tháng)",
+  restockLeadMaxMonths: "Thời gian có hàng tối đa (tháng)",
+  category: "Danh mục",
+  categoryId: "Danh mục",
+  brand: "Thương hiệu",
+  brandId: "Thương hiệu",
+  parent: "Danh mục cha",
+  parentId: "Danh mục cha",
+  shortDescription: "Mô tả ngắn",
+  description: "Mô tả",
+  excerpt: "Tóm tắt",
+  skuCode: "Mã SKU",
+  website: "Website",
+  country: "Quốc gia",
+  sortOrder: "Thứ tự",
+  position: "Thứ tự",
+  fullName: "Họ tên",
+  username: "Tên đăng nhập",
+  email: "Email",
+  phone: "Số điện thoại",
+  role: "Vai trò",
+  roleId: "Vai trò",
+  permissions: "Quyền",
+  permissionIds: "Quyền",
+  module: "Nhóm quyền",
+  code: "Mã",
+  value: "Giá trị",
+  allowMultiple: "Cho chọn nhiều",
+  subtitle: "Phụ đề",
+  filterQuery: "Bộ lọc sản phẩm",
+  itemLimit: "Số sản phẩm hiển thị",
+  videoUrl: "Link video",
+  scopes: "Phạm vi",
+  expiresAt: "Hết hạn",
+  revokedAt: "Thu hồi lúc",
+  customerName: "Tên khách",
+  customerPhone: "SĐT khách",
+  assemblyFee: "Phí lắp ráp",
+  partsTotal: "Tiền linh kiện",
+  note: "Ghi chú",
+  companyName: "Tên công ty",
+  hotline: "Hotline",
+  address: "Địa chỉ",
+  supportEmail: "Email hỗ trợ",
+  invoiceRegistrationNumber: "Số đăng ký hoá đơn",
+  orderNotifyEmails: "Email nhận thông báo đơn hàng",
+  contactNotifyEmails: "Email nhận liên hệ",
+  codEnabled: "Thanh toán khi nhận hàng",
+  cardEnabled: "Thẻ tín dụng",
+  cardInstallmentsEnabled: "Trả góp bằng thẻ",
+  paypayEnabled: "PayPay",
+  alipayEnabled: "Alipay",
+  quantity: "Số lượng",
+  delta: "Số lượng điều chỉnh",
+  reason: "Lý do",
+  items: "Sản phẩm",
+  variantId: "Phiên bản",
+};
+
+/** Giá trị thô backend ghi cho một trường — định dạng ở `lib/activityLogFormat` */
+export type ActivityValue = string | number | boolean | null | string[];
+
+/** Một trường đã đổi (`changes` của log) */
 export interface ActivityChange {
   field: string;
-  before: string;
-  after: string;
+  /** Phần tử con mang trường này (SKU của biến thể khi sửa nhiều biến thể một lượt) */
+  target?: string;
+  before: ActivityValue;
+  after: ActivityValue;
 }
 
 export interface ActivityLog {
@@ -88,6 +187,10 @@ export interface ActivityLog {
   resource: string;
   /** Id bản ghi bị tác động — dùng để lọc "mọi thao tác trên sản phẩm X" */
   resourceId?: string;
+  /** Tên đối tượng chụp lúc ghi log (tên sản phẩm, mã đơn…); log cũ có thể không có */
+  resourceName?: string;
+  /** Id đối tượng cha có trang riêng (biến thể → sản phẩm), để dẫn link */
+  ownerId?: string;
   status: ActivityStatus;
   description?: string;
   /** Lý do thất bại, chỉ có khi `status = failed` */
@@ -102,6 +205,10 @@ export interface ActivityLog {
 
 export function activityActionLabel(action: string) {
   return ACTIVITY_ACTION_LABEL[action] ?? action;
+}
+
+export function activityFieldLabel(field: string) {
+  return ACTIVITY_FIELD_LABEL[field] ?? field;
 }
 
 export function activityResourceLabel(resource: string) {

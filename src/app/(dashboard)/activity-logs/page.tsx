@@ -1,16 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { App, Avatar, Button, Descriptions, Drawer, Input, Select, Spin, Table, Tooltip } from "antd";
+import { App, Avatar, Button, Input, Select, Tooltip } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 import { Eye } from "lucide-react";
 
-import {
-  ActivityActionTag,
-  ActivityResourceTag,
-  ActivityStatusTag,
-} from "@/components/common/ActivityTag";
 import { DataTable } from "@/components/common/DataTable";
 import { PageHeader } from "@/components/common/PageHeader";
 import {
@@ -20,17 +15,20 @@ import {
 } from "@/components/form/DatePickerPresetRange";
 import { FormItemLayout } from "@/components/form/FormItemLayout";
 import { SearchFilterBar } from "@/components/form/SearchFilterBar";
+import { activityDayLabel } from "@/lib/activityLogFormat";
 import { fetchActivityLog, listActivityLogs } from "@/lib/api/activityLogs";
 import { listAdminUsers } from "@/lib/api/users";
 import {
   ACTIVITY_ACTION_LABEL,
   ACTIVITY_RESOURCE_LABEL,
   ACTIVITY_STATUS_LABEL,
-  type ActivityChange,
   type ActivityLog,
   type ActivityStatus,
 } from "@/types/activity-log";
 import { DEFAULT_PAGE_SIZE, type SelectOption } from "@/types/common";
+
+import { ActivityDetailDrawer } from "./_components/ActivityDetailDrawer";
+import { ActivitySummary } from "./_components/ActivitySummary";
 
 interface LogFilters {
   keyword: string;
@@ -54,19 +52,44 @@ const STATUS_OPTIONS: SelectOption[] = Object.entries(ACTIVITY_STATUS_LABEL).map
   ([value, label]) => ({ label, value }),
 );
 
-const changeColumns: ColumnsType<ActivityChange> = [
-  { title: "Trường", dataIndex: "field", width: 140 },
-  {
-    title: "Giá trị cũ",
-    dataIndex: "before",
-    render: (value: string) => <span className="text-muted line-through">{value}</span>,
-  },
-  {
-    title: "Giá trị mới",
-    dataIndex: "after",
-    render: (value: string) => <span className="font-medium">{value}</span>,
-  },
-];
+/** Số cột của bảng — dòng tiêu đề ngày trải hết chừng này cột */
+const COLUMN_COUNT = 4;
+
+/** Id của log đầu tiên trong mỗi ngày → tiêu đề ngày hiện ngay phía trên nó */
+function dayLabelsOf(logs: ActivityLog[]): Record<string, string> {
+  const labels: Record<string, string> = {};
+  let currentDay = "";
+
+  for (const log of logs) {
+    const day = dayjs(log.createdAt).format("YYYY-MM-DD");
+    if (day === currentDay) continue;
+    currentDay = day;
+    labels[log.id] = activityDayLabel(log.createdAt);
+  }
+  return labels;
+}
+
+type DayAwareRowProps = React.HTMLAttributes<HTMLTableRowElement> & { "data-day-label"?: string };
+
+/**
+ * Dòng của bảng, kèm một dòng tiêu đề ngày phía trên nếu là log đầu tiên của ngày đó.
+ * Chèn ở tầng `<tr>` chứ không thêm phần tử giả vào `dataSource`: antd đếm `dataSource`
+ * để phân trang, thêm dòng giả là nó cắt mất log thật của trang.
+ */
+function DayAwareRow({ "data-day-label": dayLabel, ...props }: DayAwareRowProps) {
+  if (!dayLabel) return <tr {...props} />;
+
+  return (
+    <>
+      <tr>
+        <td colSpan={COLUMN_COUNT} className="ant-table-cell !bg-subtle font-semibold">
+          {dayLabel}
+        </td>
+      </tr>
+      <tr {...props} />
+    </>
+  );
+}
 
 function initialsOf(name: string) {
   return name
@@ -167,19 +190,24 @@ export default function ActivityLogsPage() {
     }
   };
 
+  const dayLabels = useMemo(() => dayLabelsOf(rows), [rows]);
+
   const columns = useMemo<ColumnsType<ActivityLog>>(
     () => [
       {
-        title: "Thời gian",
+        title: "Giờ",
         dataIndex: "createdAt",
-        fixed: "left",
-        width: 160,
-        render: (value: string) => dayjs(value).format("HH:mm:ss DD/MM/YYYY"),
+        width: 96,
+        render: (value: string) => (
+          <Tooltip title={dayjs(value).format("HH:mm:ss DD/MM/YYYY")}>
+            <span className="tabular-nums">{dayjs(value).format("HH:mm:ss")}</span>
+          </Tooltip>
+        ),
       },
       {
         title: "Người thực hiện",
         dataIndex: "userName",
-        width: 220,
+        width: 210,
         render: (name: string, record) => (
           <div className="flex min-w-0 items-center gap-2">
             <Avatar size={28} className="shrink-0 text-xs font-semibold">
@@ -187,47 +215,26 @@ export default function ActivityLogsPage() {
             </Avatar>
             <div className="min-w-0">
               <div className="truncate font-medium">{name}</div>
-              <div className="text-muted truncate text-xs">
-                {record.userRole || record.userEmail || "—"}
-              </div>
+              {/* Không có vai trò/email (log hệ thống, log cũ) thì bỏ hẳn dòng phụ */}
+              {(record.userRole || record.userEmail) && (
+                <div className="text-description truncate text-xs">
+                  {record.userRole || record.userEmail}
+                </div>
+              )}
             </div>
           </div>
         ),
       },
       {
-        title: "Thao tác",
-        dataIndex: "action",
-        width: 150,
-        align: "center",
-        render: (action: string) => <ActivityActionTag action={action} />,
-      },
-      {
-        title: "Đối tượng",
-        dataIndex: "resource",
-        width: 130,
-        align: "center",
-        render: (resource: string) => <ActivityResourceTag resource={resource} />,
-      },
-      {
-        title: "Nội dung",
-        dataIndex: "description",
-        width: 340,
-        ellipsis: true,
-        render: (value: string | undefined, record) => value || record.resourceId || "—",
-      },
-      {
-        title: "Kết quả",
-        dataIndex: "status",
-        width: 120,
-        align: "center",
-        render: (status: ActivityStatus) => <ActivityStatusTag status={status} />,
+        title: "Hoạt động",
+        key: "summary",
+        render: (_, record) => <ActivitySummary log={record} />,
       },
       {
         title: "",
         key: "actions",
-        width: 60,
+        width: 56,
         align: "center",
-        fixed: "right",
         render: (_, record) => (
           <Tooltip title="Xem chi tiết">
             <Button
@@ -266,10 +273,10 @@ export default function ActivityLogsPage() {
       />
 
       <SearchFilterBar onSearch={search} onReset={reset} loading={loading}>
-        <FormItemLayout label="Nội dung / IP / đối tượng">
+        <FormItemLayout label="Tên đối tượng / nội dung">
           <Input
             allowClear
-            placeholder="Nhập từ khoá tìm kiếm"
+            placeholder="Tên sản phẩm, mã đơn, ghi chú…"
             value={filters.keyword}
             onChange={(event) => patchFilters({ keyword: event.target.value })}
           />
@@ -339,6 +346,13 @@ export default function ActivityLogsPage() {
         dataSource={rows}
         loading={loading}
         emptyText="Không có bản ghi nào khớp bộ lọc"
+        components={{ body: { row: DayAwareRow } }}
+        // `data-day-label` đi qua `onRow` xuống `DayAwareRow`
+        onRow={(record) =>
+          ({ "data-day-label": dayLabels[record.id] }) as React.HTMLAttributes<HTMLTableRowElement>
+        }
+        // Thất bại nổi lên bằng nền đỏ nhạt thay cho một cột "Kết quả" gần như toàn "Thành công"
+        rowClassName={(record) => (record.status === "failed" ? "[&>td]:!bg-danger/10" : "")}
         pagination={{
           current: page,
           pageSize,
@@ -350,83 +364,11 @@ export default function ActivityLogsPage() {
         }}
       />
 
-      <Drawer
-        title="Chi tiết nhật ký"
-        open={!!selected}
+      <ActivityDetailDrawer
+        log={selected}
+        loading={detailLoading}
         onClose={() => setSelected(undefined)}
-        width={560}
-      >
-        {selected && (
-          <Spin spinning={detailLoading}>
-            <div className="space-y-4">
-              <Descriptions column={1} bordered size="small">
-                <Descriptions.Item label="Thời gian">
-                  {dayjs(selected.createdAt).format("HH:mm:ss DD/MM/YYYY")}
-                </Descriptions.Item>
-                <Descriptions.Item label="Người thực hiện">
-                  {selected.userName}
-                </Descriptions.Item>
-                {selected.userEmail && (
-                  <Descriptions.Item label="Email">{selected.userEmail}</Descriptions.Item>
-                )}
-                {selected.userRole && (
-                  <Descriptions.Item label="Vai trò">{selected.userRole}</Descriptions.Item>
-                )}
-                <Descriptions.Item label="Thao tác">
-                  <ActivityActionTag action={selected.action} />
-                </Descriptions.Item>
-                <Descriptions.Item label="Đối tượng">
-                  <ActivityResourceTag resource={selected.resource} />
-                </Descriptions.Item>
-                {selected.resourceId && (
-                  <Descriptions.Item label="Id đối tượng">
-                    <code className="text-xs">{selected.resourceId}</code>
-                  </Descriptions.Item>
-                )}
-                {selected.description && (
-                  <Descriptions.Item label="Nội dung">{selected.description}</Descriptions.Item>
-                )}
-                <Descriptions.Item label="Kết quả">
-                  <ActivityStatusTag status={selected.status} />
-                </Descriptions.Item>
-                {selected.errorMessage && (
-                  <Descriptions.Item label="Lỗi">
-                    <span className="text-danger">{selected.errorMessage}</span>
-                  </Descriptions.Item>
-                )}
-                <Descriptions.Item label="Địa chỉ IP">
-                  {selected.ipAddress || "—"}
-                </Descriptions.Item>
-                <Descriptions.Item label="Thiết bị">
-                  {selected.userAgent || "—"}
-                </Descriptions.Item>
-              </Descriptions>
-
-              {selected.changes.length > 0 && (
-                <div>
-                  <h4 className="text-fg mb-2 font-semibold">Các trường đã thay đổi</h4>
-                  <Table<ActivityChange>
-                    rowKey="field"
-                    size="small"
-                    columns={changeColumns}
-                    dataSource={selected.changes}
-                    pagination={false}
-                  />
-                </div>
-              )}
-
-              {selected.metadata && (
-                <div>
-                  <h4 className="text-fg mb-2 font-semibold">Dữ liệu kèm theo</h4>
-                  <pre className="bg-subtle border-line max-h-64 overflow-auto rounded-lg border p-3 text-xs">
-                    {JSON.stringify(selected.metadata, null, 2)}
-                  </pre>
-                </div>
-              )}
-            </div>
-          </Spin>
-        )}
-      </Drawer>
+      />
     </>
   );
 }
