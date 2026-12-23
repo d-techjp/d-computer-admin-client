@@ -8,7 +8,6 @@ import {
   cancelPosOrder,
   collectPosPayment,
   createPosOrder,
-  fetchPosPayment,
   listPosReaders,
   newIdempotencyKey,
   simulatePosTap,
@@ -23,8 +22,8 @@ import { formatCurrency } from "@/lib/utils";
 
 import { errorMessage } from "./posTypes";
 import { useCheckoutScanGuard } from "./useCheckoutScanGuard";
+import { usePosPaymentPolling } from "./usePosPaymentPolling";
 
-const POLL_INTERVAL_MS = 1500;
 /**
  * Bấm lại trong khoảng này mới tính là "thử lại lần lên đơn vừa lỗi". Lâu hơn thì
  * coi là đơn mới: một giỏ y hệt bán cho khách sau không được trả về đơn cũ.
@@ -76,7 +75,6 @@ export function usePosCheckout({
   const [successNote, setSuccessNote] = useState<string>();
   /** Tiền khách đưa của đơn tiền mặt vừa xong — để in お預り / お釣り */
   const [successCash, setSuccessCash] = useState<number>();
-  const pollTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** Khoá bấm đúp: `busy` là state, chưa kịp đổi khi hai cú bấm tới cùng một nhịp */
   const submitting = useRef(false);
   /** Mã của lần lên đơn chưa rõ kết quả, kèm nội dung đơn mà mã đó được cấp cho */
@@ -93,25 +91,18 @@ export function usePosCheckout({
       );
   }, [message]);
 
-  const stopPolling = () => clearTimeout(pollTimer.current);
-  useEffect(() => stopPolling, []);
-
   const waitingForCard =
     payment?.status === "awaiting_payment" &&
     payment.readerAction?.status === "in_progress";
 
-  // Poll khi máy đang chờ khách chạm thẻ
-  useEffect(() => {
-    if (!payment || !waitingForCard) return;
-    pollTimer.current = setTimeout(async () => {
-      try {
-        setPayment(await fetchPosPayment(payment.orderId, readerId));
-      } catch (cause) {
-        setError(errorMessage(cause, "Không đọc được trạng thái thanh toán"));
-      }
-    }, POLL_INTERVAL_MS);
-    return stopPolling;
-  }, [payment, waitingForCard, readerId]);
+  // Hỏi trạng thái khi máy đang chờ khách chạm thẻ; lỗi mạng lẻ thì tự hỏi lại
+  usePosPaymentPolling({
+    payment,
+    active: waitingForCard,
+    readerId,
+    onUpdate: setPayment,
+    onError: setError,
+  });
 
   // Quét mã vạch lúc hộp thoại đang mở không được gõ vào ô tiền hay bấm xác nhận
   useCheckoutScanGuard({
@@ -220,7 +211,6 @@ export function usePosCheckout({
   };
 
   const close = () => {
-    stopPolling();
     if (payment?.paymentStatus === "paid") {
       onPaid();
       setSource("store");

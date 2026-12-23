@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { App } from "antd";
 
 import {
@@ -10,6 +10,7 @@ import {
   type DiscountPreset,
   type SellableVariant,
 } from "./posTypes";
+import { loadPosCart, savePosCart } from "./posCartStorage";
 
 /** Giỏ tại quầy + giảm giá cả đơn. */
 export function usePosCart() {
@@ -44,6 +45,24 @@ export function usePosCart() {
     linesRef.current = next;
     setLines(next);
   };
+
+  // Giỏ sống qua một lần tải lại trang (bị đẩy về đăng nhập giữa chừng) — xem posCartStorage.
+  // Đọc sau khi mount chứ không trong `useState`: server render không có sessionStorage.
+  const restored = useRef(false);
+  useEffect(() => {
+    queueMicrotask(() => {
+      const saved = loadPosCart();
+      restored.current = true;
+      if (!saved) return;
+      commit(saved.lines);
+      setDiscountMode(saved.discountMode);
+      setDiscountValue(saved.discountValue);
+    });
+  }, []);
+  useEffect(() => {
+    // Trước khi đọc xong mà ghi là ghi giỏ rỗng đè lên giỏ đang lưu
+    if (restored.current) savePosCart({ lines, discountMode, discountValue });
+  }, [lines, discountMode, discountValue]);
 
   /** Thêm 1 vào giỏ. Trả số lượng mới của dòng, `null` khi đã chạm tồn kho */
   const add = (variant: SellableVariant): number | null => {
