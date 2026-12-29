@@ -11,7 +11,8 @@ Tailwind CSS v4 (layout, spacing) · Zustand · React Hook Form · ApexCharts ·
 
 ```bash
 npm run dev        # :3000 (when running alongside the storefront, put the storefront on :3001)
-npm run lint && npx tsc --noEmit && npm run build   # run before reporting done
+npm run lint && npx tsc --noEmit && npm test && npm run build   # run before reporting done
+npm test           # vitest, `src/**/*.test.ts`; hook tests start with `// @vitest-environment jsdom`
 ```
 
 `.env.local`:
