@@ -13,6 +13,7 @@ import {
   updateNotificationSettings,
   type NotificationSettings,
 } from "@/lib/api/notificationSettings";
+import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 
 import {
   EmailListSection,
@@ -49,6 +50,9 @@ export default function NotificationSettingsPage() {
     useForm<NotificationFormValues>({
       defaultValues: { orderNotifyEmails: [], contactNotifyEmails: [] },
     });
+
+  // Rời trang khi còn thay đổi chưa lưu thì hỏi lại (bấm menu, đóng tab, tải lại)
+  useUnsavedChangesGuard(formState.isDirty && !submitting);
 
   useEffect(() => {
     let cancelled = false;

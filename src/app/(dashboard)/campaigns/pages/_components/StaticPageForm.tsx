@@ -16,6 +16,7 @@ import {
   type StaticPage,
   type StaticPageStatus,
 } from "@/types/page";
+import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 
 interface StaticPageFormValues {
   title: string;
@@ -54,9 +55,12 @@ export function StaticPageForm({ pageId }: { pageId?: string }) {
   const [submitting, setSubmitting] = useState(false);
   const isEdit = !!pageId;
 
-  const { control, handleSubmit, reset } = useForm<StaticPageFormValues>({
+  const { control, handleSubmit, reset, formState } = useForm<StaticPageFormValues>({
     defaultValues: toFormValues(),
   });
+
+  // Rời trang khi còn thay đổi chưa lưu thì hỏi lại (bấm menu, đóng tab, tải lại)
+  useUnsavedChangesGuard(formState.isDirty && !submitting);
 
   useEffect(() => {
     if (!pageId) return;

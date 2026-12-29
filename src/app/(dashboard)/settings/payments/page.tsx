@@ -15,6 +15,7 @@ import {
   updatePaymentSettings,
   type PaymentSettings,
 } from "@/lib/api/paymentSettings";
+import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 
 const EMPTY: PaymentSettings = {
   codEnabled: false,
@@ -120,6 +121,9 @@ export default function PaymentSettingsPage() {
   const { control, handleSubmit, reset, formState } = useForm<PaymentSettings>(
     { defaultValues: EMPTY },
   );
+
+  // Rời trang khi còn thay đổi chưa lưu thì hỏi lại (bấm menu, đóng tab, tải lại)
+  useUnsavedChangesGuard(formState.isDirty && !submitting);
   const values = useWatch({ control }) as PaymentSettings;
 
   useEffect(() => {

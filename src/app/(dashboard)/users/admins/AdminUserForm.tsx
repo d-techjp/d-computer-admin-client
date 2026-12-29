@@ -14,6 +14,7 @@ import { assignUserRole, createUser, fetchUser, toAdminUser, updateUser } from "
 import { generatePassword } from "@/lib/utils";
 import type { AdminUser } from "@/types/admin-user";
 import type { SelectOption } from "@/types/common";
+import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 
 interface AdminUserFormValues {
   username: string;
@@ -54,9 +55,12 @@ export function AdminUserForm({ userId }: AdminUserFormProps) {
 
   const isEdit = !!userId;
 
-  const { control, handleSubmit, reset, setValue } = useForm<AdminUserFormValues>({
+  const { control, handleSubmit, reset, setValue, formState } = useForm<AdminUserFormValues>({
     defaultValues: toFormValues(user),
   });
+
+  // Rời trang khi còn thay đổi chưa lưu thì hỏi lại (bấm menu, đóng tab, tải lại)
+  useUnsavedChangesGuard(formState.isDirty && !submitting);
 
   useEffect(() => {
     fetchRoleOptions()
@@ -100,8 +104,8 @@ export function AdminUserForm({ userId }: AdminUserFormProps) {
 
   const fillRandomPassword = () => {
     const generated = generatePassword();
-    setValue("password", generated, { shouldValidate: true });
-    setValue("confirmPassword", generated, { shouldValidate: true });
+    setValue("password", generated, { shouldValidate: true, shouldDirty: true });
+    setValue("confirmPassword", generated, { shouldValidate: true, shouldDirty: true });
     message.info("Đã tạo mật khẩu ngẫu nhiên, hãy sao chép trước khi lưu");
   };
 

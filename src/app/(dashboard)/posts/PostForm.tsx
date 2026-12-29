@@ -21,6 +21,7 @@ import { categoryOptionsFrom, listCategories } from "@/lib/api/catalog";
 import { uploadImage } from "@/lib/api/uploads";
 import type { SelectOption } from "@/types/common";
 import { POST_STATUS_LABEL, type Post, type PostStatus } from "@/types/post";
+import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 
 interface PostFormValues {
   title: string;
@@ -81,9 +82,12 @@ export function PostForm({ post: initialPost, postId }: PostFormProps) {
 
   const isEdit = !!postId || !!post;
 
-  const { control, handleSubmit, reset } = useForm<PostFormValues>({
+  const { control, handleSubmit, reset, formState } = useForm<PostFormValues>({
     defaultValues: toFormValues(post),
   });
+
+  // Rời trang khi còn thay đổi chưa lưu thì hỏi lại (bấm menu, đóng tab, tải lại)
+  useUnsavedChangesGuard(formState.isDirty && !submitting);
 
   useEffect(() => {
     if (!postId || initialPost) return;

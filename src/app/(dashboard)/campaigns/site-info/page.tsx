@@ -14,6 +14,7 @@ import {
 import { fetchSiteSettings, updateSiteSettings } from "@/lib/api/siteSettings";
 import { uploadImage } from "@/lib/api/uploads";
 import type { FooterColumn, SiteSettings } from "@/types/siteSettings";
+import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 
 import { FooterColumnsField } from "./_components/FooterColumnsField";
 import { SocialLinksField } from "./_components/SocialLinksField";
@@ -90,6 +91,9 @@ export default function SiteInfoPage() {
     useForm<SiteInfoFormValues>({
       defaultValues: EMPTY_FORM,
     });
+
+  // Rời trang khi còn thay đổi chưa lưu thì hỏi lại (bấm menu, đóng tab, tải lại)
+  useUnsavedChangesGuard(formState.isDirty && !submitting);
 
   useEffect(() => {
     let cancelled = false;
