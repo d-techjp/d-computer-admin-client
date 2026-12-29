@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { App } from "antd";
 
+import { useLatestRequest } from "@/hooks/useLatestRequest";
 import { listProducts } from "@/lib/api/products";
 
 import {
@@ -17,9 +18,12 @@ export function usePosProducts() {
   const [keyword, setKeyword] = useState("");
   const [results, setResults] = useState<SellableVariant[]>([]);
   const [searching, setSearching] = useState(false);
+  // Gõ nhanh hoặc bán xong đúng lúc đang tìm: kết quả của lần tìm cũ không được đè lần mới
+  const begin = useLatestRequest();
 
   const search = useCallback(
     async (value: string) => {
+      const isLatest = begin();
       setSearching(true);
       try {
         const response = await listProducts({
@@ -28,6 +32,7 @@ export function usePosProducts() {
           search: value || undefined,
           status: "active",
         });
+        if (!isLatest()) return;
         setResults(
           response.data.flatMap((product) =>
             product.variants
@@ -49,12 +54,12 @@ export function usePosProducts() {
           ),
         );
       } catch (error) {
-        message.error(errorMessage(error, "Không tìm được sản phẩm"));
+        if (isLatest()) message.error(errorMessage(error, "Không tìm được sản phẩm"));
       } finally {
-        setSearching(false);
+        if (isLatest()) setSearching(false);
       }
     },
-    [message],
+    [begin, message],
   );
 
   useEffect(() => {
