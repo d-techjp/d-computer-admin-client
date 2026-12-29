@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { App, Button, Input, Select, Tooltip } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -15,14 +15,13 @@ import {
   OrderPaymentTag,
   InStoreChannelTag,
 } from "@/components/common/StatusTag";
-import {
-  DatePickerPresetRange,
-  defaultDateRange,
-  type DateRangeSearchValue,
-} from "@/components/form/DatePickerPresetRange";
+import { useConfirmDialog } from "@/components/common/ConfirmDialog";
+import { DatePickerPresetRange } from "@/components/form/DatePickerPresetRange";
 import { FormItemLayout } from "@/components/form/FormItemLayout";
 import { SearchFilterBar } from "@/components/form/SearchFilterBar";
 import routes from "@/config/routes";
+import { useLatestRequest } from "@/hooks/useLatestRequest";
+import { useUrlSearchParams } from "@/hooks/useUrlSearchParams";
 import { listOrders, updateOrderStatus } from "@/lib/api/orders";
 import { formatCurrency } from "@/lib/utils";
 import { DEFAULT_PAGE_SIZE } from "@/types/common";
@@ -41,28 +40,15 @@ import {
 } from "@/types/order";
 
 import { OrderInvoiceButton } from "./_components/OrderInvoiceButton";
+import {
+  DEFAULT_SORT,
+  initialOrderFilters,
+  orderListQueryFromSearchParams,
+  searchParamsFromOrderListQuery,
+  type OrderFilters,
+  type OrderSort,
+} from "./_components/orderListQuery";
 
-interface OrderFilters {
-  keyword: string;
-  status?: OrderStatus;
-  paymentStatus?: PaymentStatus;
-  paymentMethod?: PaymentMethod;
-  source?: OrderSource;
-  dateRange: DateRangeSearchValue;
-}
-
-/** Hàm chứ không phải hằng: khoảng ngày mặc định phải tính theo hôm nay lúc dùng */
-const initialFilters = (): OrderFilters => ({
-  keyword: "",
-  dateRange: defaultDateRange(),
-});
-
-interface OrderSort {
-  sortBy: string;
-  sortOrder: "ASC" | "DESC";
-}
-
-const DEFAULT_SORT: OrderSort = { sortBy: "createdAt", sortOrder: "DESC" };
 
 const STATUS_OPTIONS = Object.entries(ORDER_STATUS_LABEL).map(
   ([value, label]) => ({ label, value }),
@@ -91,18 +77,34 @@ function rangeEnd(value?: string) {
 
 export default function OrdersPage() {
   const { message } = App.useApp();
+  // `useConfirmDialog` trả hàm mới mỗi lần render; giữ qua ref để cột bảng không dựng lại theo
+  const confirm = useConfirmDialog();
+  const confirmRef = useRef(confirm);
+  useEffect(() => {
+    confirmRef.current = confirm;
+  }, [confirm]);
   const [rows, setRows] = useState<Order[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState<OrderFilters>(initialFilters);
-  const [appliedFilters, setAppliedFilters] =
-    useState<OrderFilters>(initialFilters);
-  const [sort, setSort] = useState<OrderSort>(DEFAULT_SORT);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  // Bộ lọc đang áp dụng, trang và sắp xếp nằm trên URL: mở một đơn rồi Back vẫn còn nguyên
+  const { searchParams, write } = useUrlSearchParams();
+  const applied = useMemo(() => orderListQueryFromSearchParams(searchParams), [searchParams]);
+  const { filters: appliedFilters, sort, page, pageSize } = applied;
+  const [filters, setFilters] = useState<OrderFilters>(appliedFilters);
+  // URL đổi từ bên ngoài (Back/Forward, dán link khác) thì thanh lọc theo lại. setState ngay
+  // trong render, theo mẫu "Adjusting state when a prop changes" của React, như trang sản phẩm
+  const [syncedFilters, setSyncedFilters] = useState(appliedFilters);
+  if (syncedFilters !== appliedFilters) {
+    setSyncedFilters(appliedFilters);
+    setFilters(appliedFilters);
+  }
   const [updatingOrderId, setUpdatingOrderId] = useState<string>();
 
+  // Đổi bộ lọc / trang liên tiếp: response của lần tải cũ không được đè lên lần mới
+  const begin = useLatestRequest();
+
   const loadRows = useCallback(async () => {
+    const isLatest = begin();
     setLoading(true);
     try {
       const response = await listOrders({
@@ -118,16 +120,18 @@ export default function OrdersPage() {
         sortBy: sort.sortBy,
         sortOrder: sort.sortOrder,
       });
+      if (!isLatest()) return;
       setRows(response.data);
       setTotal(response.total);
     } catch (error) {
+      if (!isLatest()) return;
       message.error(
         error instanceof Error
           ? error.message
           : "Không tải được danh sách đơn hàng",
       );
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   }, [
     appliedFilters.dateRange.from,
@@ -137,6 +141,7 @@ export default function OrdersPage() {
     appliedFilters.paymentStatus,
     appliedFilters.source,
     appliedFilters.status,
+    begin,
     message,
     page,
     pageSize,
@@ -150,6 +155,17 @@ export default function OrdersPage() {
 
   const updateStatusQuickly = useCallback(
     async (order: Order, nextStatus: OrderStatus) => {
+      // Ô chọn nằm ngay trong bảng: lỡ tay chọn nhầm dòng là đơn đổi trạng thái, mà máy trạng
+      // thái chỉ đi tới, không có bước quay lại
+      const confirmed = await confirmRef.current({
+        title: `Chuyển đơn ${order.code} sang "${ORDER_STATUS_LABEL[nextStatus]}"?`,
+        description:
+          nextStatus === "completed" && order.paymentMethod === "cod"
+            ? "Đơn hoàn tất không quay lại được bước trước. Đơn COD sẽ được ghi là đã thu tiền."
+            : "Trạng thái đơn chỉ đi tới, không quay lại được bước trước.",
+        okText: "Chuyển trạng thái",
+      });
+      if (!confirmed) return;
       setUpdatingOrderId(order.id);
       try {
         const updated = await updateOrderStatus(order.id, {
@@ -174,8 +190,13 @@ export default function OrdersPage() {
     [message],
   );
 
-  const columns = useMemo<ColumnsType<Order>>(
-    () => [
+  const columns = useMemo<ColumnsType<Order>>(() => {
+    // Mũi tên sắp xếp của bảng đi theo URL. Để bảng tự giữ thì mở link có `?sort=total`
+    // bảng vẫn chỉ vào "Ngày đặt", và lần đổi trang kế tiếp ghi đè sắp xếp trên URL
+    const sortOrderOf = (field: string) =>
+      sort.sortBy !== field ? null : sort.sortOrder === "ASC" ? "ascend" : "descend";
+
+    return [
       {
         title: "Mã đơn",
         dataIndex: "code",
@@ -218,6 +239,7 @@ export default function OrdersPage() {
         width: 150,
         align: "right",
         sorter: true,
+        sortOrder: sortOrderOf("total"),
         render: (value: number) => (
           <span className="font-semibold">{formatCurrency(value)}</span>
         ),
@@ -285,7 +307,7 @@ export default function OrdersPage() {
         dataIndex: "createdAt",
         width: 150,
         sorter: true,
-        defaultSortOrder: "descend",
+        sortOrder: sortOrderOf("createdAt"),
         render: (value: string) => dayjs(value).format("DD/MM/YYYY HH:mm"),
       },
       {
@@ -305,21 +327,24 @@ export default function OrdersPage() {
           </div>
         ),
       },
-    ],
-    [updateStatusQuickly, updatingOrderId],
-  );
+    ];
+  }, [sort.sortBy, sort.sortOrder, updateStatusQuickly, updatingOrderId]);
 
   const search = () => {
-    setPage(1);
-    setAppliedFilters({ ...filters });
+    write(searchParamsFromOrderListQuery({ ...applied, filters, page: 1 }));
   };
 
   const reset = () => {
-    setPage(1);
-    const next = initialFilters();
+    const next = initialOrderFilters();
     setFilters(next);
-    setAppliedFilters(next);
-    setSort(DEFAULT_SORT);
+    write(
+      searchParamsFromOrderListQuery({
+        filters: next,
+        sort: DEFAULT_SORT,
+        page: 1,
+        pageSize: DEFAULT_PAGE_SIZE,
+      }),
+    );
   };
 
   const onTableChange = (
@@ -335,11 +360,9 @@ export default function OrdersPage() {
         }
       : DEFAULT_SORT;
 
-    setSort((current) =>
-      current.sortBy === next.sortBy && current.sortOrder === next.sortOrder
-        ? current
-        : next,
-    );
+    // Bảng gọi hàm này cả khi chỉ đổi trang; lúc đó sắp xếp không đổi thì không ghi URL
+    if (sort.sortBy === next.sortBy && sort.sortOrder === next.sortOrder) return;
+    write(searchParamsFromOrderListQuery({ ...applied, sort: next }));
   };
 
   return (
@@ -436,10 +459,14 @@ export default function OrdersPage() {
           current: page,
           pageSize,
           total,
-          onChange: (nextPage, nextPageSize) => {
-            setPage(nextPage);
-            setPageSize(nextPageSize);
-          },
+          onChange: (nextPage, nextPageSize) =>
+            write(
+              searchParamsFromOrderListQuery({
+                ...applied,
+                page: nextPage,
+                pageSize: nextPageSize,
+              }),
+            ),
         }}
       />
     </>
